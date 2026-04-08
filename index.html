@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seguimiento de Proyectos — ATD</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Montserrat',sans-serif;font-size:12px;}
+.wrap{background:#6B1531;min-height:100vh;padding:20px;}
+.topbar{margin-bottom:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.topbar-left h1{font-size:16px;font-weight:600;color:#fff;letter-spacing:0.03em;}
+.topbar-left p{font-size:11px;color:rgba(255,255,255,0.6);margin-top:2px;}
+.reload-btn{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.1);border:none;border-radius:6px;padding:5px 12px;cursor:pointer;white-space:nowrap;transition:background 0.15s;}
+.reload-btn:hover{background:rgba(255,255,255,0.18);color:#fff;}
+.reload-btn.spinning svg{animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px;}
+.kpi{background:rgba(255,255,255,0.1);border-radius:10px;padding:14px 16px;cursor:pointer;border:1.5px solid transparent;transition:background 0.15s,border-color 0.15s;}
+.kpi:hover{background:rgba(255,255,255,0.17);border-color:rgba(255,255,255,0.3);}
+.kpi.active{background:rgba(255,255,255,0.2);border-color:#F5C4B3;}
+.kpi-label{font-size:11px;color:rgba(255,255,255,0.6);margin-bottom:4px;}
+.kpi-val{font-size:24px;font-weight:600;color:#fff;}
+.kpi-sub{font-size:10px;color:rgba(255,255,255,0.45);margin-top:2px;}
+.kpi-hint{font-size:10px;color:rgba(255,255,255,0.35);margin-top:4px;}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
+.chart-box{background:rgba(255,255,255,0.08);border-radius:10px;padding:14px;}
+.chart-box h3{font-size:11px;font-weight:600;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;}
+.legend-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,0.7);cursor:pointer;padding:3px 6px;border-radius:6px;border:1px solid transparent;transition:background 0.15s;}
+.leg:hover{background:rgba(255,255,255,0.12);}
+.leg.active{background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.3);}
+.leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+.section-hd{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.section-hd span{font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.07em;white-space:nowrap;}
+.section-hd hr{flex:1;border:none;border-top:0.5px solid rgba(255,255,255,0.15);}
+.filter-tag{font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.8);background:rgba(255,255,255,0.12);}
+.dir-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px;}
+.dir-card{background:rgba(255,255,255,0.1);border-radius:10px;padding:14px 16px;cursor:pointer;border:1.5px solid transparent;transition:background 0.15s,border-color 0.15s;}
+.dir-card:hover{background:rgba(255,255,255,0.16);border-color:rgba(255,255,255,0.3);}
+.dir-card.active{background:rgba(255,255,255,0.18);border-color:#F5C4B3;}
+.dir-name{font-size:12px;font-weight:600;color:#fff;margin-bottom:6px;line-height:1.4;}
+.dir-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.dir-count{font-size:10px;color:rgba(255,255,255,0.55);}
+.dir-avg{font-size:12px;font-weight:600;color:#F5C4B3;}
+.prog-bg{height:4px;background:rgba(255,255,255,0.15);border-radius:10px;overflow:hidden;}
+.prog-fill{height:4px;border-radius:10px;}
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.1);border:none;border-radius:6px;padding:5px 12px;cursor:pointer;margin-bottom:12px;}
+.back-btn:hover{background:rgba(255,255,255,0.18);color:#fff;}
+.proj-list{display:flex;flex-direction:column;gap:8px;}
+.proj-card{background:rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;border:0.5px solid rgba(255,255,255,0.12);}
+.proj-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;gap:8px;}
+.proj-header:hover{background:rgba(255,255,255,0.06);}
+.proj-name{font-size:12px;font-weight:600;color:#fff;flex:1;line-height:1.4;}
+.proj-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.badge{font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+.b-comp{background:#C0DD97;color:#27500A;}
+.b-tiem{background:#B5D4F4;color:#0C447C;}
+.b-revi{background:#FAC775;color:#633806;}
+.b-atra{background:#F7C1C1;color:#791F1F;}
+.proj-pct{font-size:11px;font-weight:600;color:#F5C4B3;}
+.proj-bar-top{height:2px;width:100%;}
+.proj-detail{padding:12px 14px;border-top:0.5px solid rgba(255,255,255,0.1);}
+.detail-label{font-size:10px;font-weight:600;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px;}
+.detail-text{font-size:12px;color:rgba(255,255,255,0.8);line-height:1.6;}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.detail-row{margin-bottom:10px;}
+.arrow{font-size:10px;color:rgba(255,255,255,0.4);transition:transform 0.2s;}
+.arrow.open{transform:rotate(90deg);}
+.fecha-ok{font-size:10px;color:rgba(255,255,255,0.45);}
+.fecha-warn{font-size:10px;font-weight:600;color:#FAC775;background:rgba(250,199,117,0.15);padding:1px 6px;border-radius:4px;}
+.fecha-urg{font-size:10px;font-weight:600;color:#F7C1C1;background:rgba(247,193,193,0.2);padding:1px 6px;border-radius:4px;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.6;}}
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;gap:14px;}
+.loading-spinner{width:32px;height:32px;border:3px solid rgba(255,255,255,0.15);border-top-color:#F5C4B3;border-radius:50%;animation:spin 0.8s linear infinite;}
+.loading-txt{font-size:12px;color:rgba(255,255,255,0.5);}
+.error-box{background:rgba(247,193,193,0.15);border:1px solid rgba(247,193,193,0.3);border-radius:10px;padding:20px;text-align:center;color:#F7C1C1;line-height:1.7;}
+.error-box strong{display:block;font-size:13px;margin-bottom:6px;}
+.error-box code{font-size:10px;color:rgba(247,193,193,0.7);word-break:break-all;}
+.last-update{font-size:10px;color:rgba(255,255,255,0.35);margin-top:2px;}
+.empty{font-size:12px;color:rgba(255,255,255,0.4);padding:20px;text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>Seguimiento de Proyectos — ATD</h1>
+      <p id="subTitle">Cargando datos…</p>
+      <p class="last-update" id="lastUpdate"></p>
+    </div>
+    <button class="reload-btn" id="reloadBtn" onclick="loadData()">
+      <svg id="reloadIcon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+      </svg>
+      Actualizar
+    </button>
+  </div>
+
+  <div id="appContent">
+    <div class="loading">
+      <div class="loading-spinner"></div>
+      <div class="loading-txt">Conectando con Google Sheets…</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ─── CONFIGURACIÓN ────────────────────────────────────────────────
+const SHEET_ID   = '1Vkxrzot4TOUU_0vDY6PMIZA1a3QapD7h9LMgn1rwmaM';
+const SHEET_NAME = 'Abril';
+// Columnas esperadas (fila 1 encabezados):
+// nombre | dir | estado | avance | limite | director | desc | comentario
+// ─────────────────────────────────────────────────────────────────
+
+const DIR_COLORS = {
+  "Transformación y Agenda Digital": "#F0997B",
+  "Dir. Planeación":                 "#9FE1CB",
+  "Dir. Simplificación":             "#FAC775",
+  "GobDigital":                      "#AFA9EC"
+};
+const BAR_COL   = {"Completado":"#97C459","En tiempo":"#85B7EB","En revisión":"#EF9F27","Atrasado":"#F09595"};
+const BADGE_CLS = {"Completado":"b-comp","En tiempo":"b-tiem","En revisión":"b-revi","Atrasado":"b-atra"};
+
+let P = [];
+let DIRS = [];
+let expanded = {}, activeDir = null, activeFilter = null, activeFilterLabel = "";
+let dirChart = null, pieChart = null;
+
+// ─── CARGA DESDE SHEETS ──────────────────────────────────────────
+async function loadData() {
+  const btn = document.getElementById('reloadBtn');
+  const icon = document.getElementById('reloadIcon');
+  btn.classList.add('spinning');
+  btn.disabled = true;
+
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+
+    // Google devuelve JSONP: google.visualization.Query.setResponse({...})
+    const jsonStr = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/);
+    if (!jsonStr) throw new Error('Respuesta inesperada de Google Sheets');
+    const data = JSON.parse(jsonStr[1]);
+
+    if (data.status === 'error') {
+      throw new Error(data.errors?.[0]?.detailed_message || 'Error de la hoja');
+    }
+
+    const rows = data.table.rows;
+    const cols = data.table.cols.map(c => c.label.trim().toLowerCase());
+
+    // Mapeo flexible de columnas
+    const idx = {
+      nombre:     findCol(cols, ['nombre','name','proyecto']),
+      dir:        findCol(cols, ['dir','dirección','direccion','area','área']),
+      estado:     findCol(cols, ['estado','status','estatus']),
+      avance:     findCol(cols, ['avance','%','porcentaje','progreso']),
+      limite:     findCol(cols, ['limite','límite','fecha','fecha límite','fecha limite']),
+      director:   findCol(cols, ['director','responsable']),
+      desc:       findCol(cols, ['desc','descripción','descripcion']),
+      comentario: findCol(cols, ['comentario','comentarios','seguimiento','notas'])
+    };
+
+    P = rows
+      .filter(r => r.c && r.c[idx.nombre] && r.c[idx.nombre]?.v)
+      .map(r => {
+        const get = (i) => (i >= 0 && r.c[i]) ? (r.c[i].v ?? r.c[i].f ?? '') : '';
+        let avance = parseFloat(get(idx.avance));
+        if (isNaN(avance)) avance = 0;
+        if (avance <= 1 && avance > 0) avance = Math.round(avance * 100); // si viene como 0.35
+        else avance = Math.round(avance);
+
+        // Fecha: puede venir como string "dd/mm/yyyy" o como Date de Sheets
+        let limite = get(idx.limite);
+        if (limite instanceof Date) {
+          const d = limite;
+          limite = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+        } else if (typeof limite === 'string') {
+          limite = limite.trim();
+        }
+
+        return {
+          nombre:     String(get(idx.nombre)).trim(),
+          dir:        String(get(idx.dir)).trim(),
+          estado:     String(get(idx.estado)).trim(),
+          avance:     avance,
+          limite:     limite,
+          director:   String(get(idx.director)).trim(),
+          desc:       String(get(idx.desc)).trim(),
+          comentario: String(get(idx.comentario)).trim()
+        };
+      })
+      .filter(p => p.nombre);
+
+    if (P.length === 0) throw new Error('No se encontraron filas de datos. Verifica que la hoja "' + SHEET_NAME + '" tenga encabezados en la fila 1.');
+
+    DIRS = [...new Set(P.map(p => p.dir))];
+
+    // Asignar colores dinámicos a direcciones no mapeadas
+    const extra = ['#C49FE1','#81D4CF','#F4A261','#E76F51','#A8DADC'];
+    let ei = 0;
+    DIRS.forEach(d => { if (!DIR_COLORS[d]) DIR_COLORS[d] = extra[ei++ % extra.length]; });
+
+    // Actualizar subtítulo
+    const now = new Date();
+    const mes = now.toLocaleDateString('es-MX',{month:'long',year:'numeric'});
+    document.getElementById('subTitle').textContent = `${mes.charAt(0).toUpperCase()+mes.slice(1)} · Secretaría Técnica`;
+    document.getElementById('lastUpdate').textContent = `Última actualización: ${now.toLocaleTimeString('es-MX')}`;
+
+    // Resetear estado
+    expanded = {}; activeDir = null; activeFilter = null; activeFilterLabel = "";
+
+    renderApp();
+
+  } catch(e) {
+    document.getElementById('appContent').innerHTML = `
+      <div class="error-box">
+        <strong>No se pudo cargar la hoja de cálculo</strong>
+        ${e.message}<br><br>
+        Verifica que la hoja sea pública ("Cualquier persona con el enlace puede ver")
+        y que el nombre de la hoja sea exactamente: <code>${SHEET_NAME}</code>
+      </div>`;
+  } finally {
+    btn.classList.remove('spinning');
+    btn.disabled = false;
+  }
+}
+
+function findCol(cols, candidates) {
+  for (const c of candidates) {
+    const i = cols.findIndex(h => h.includes(c));
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+
+// ─── RENDER PRINCIPAL ────────────────────────────────────────────
+function renderApp() {
+  document.getElementById('appContent').innerHTML = `
+    <div class="kpis" id="kpis"></div>
+    <div class="charts-row">
+      <div class="chart-box">
+        <h3>Avance por dirección</h3>
+        <div style="position:relative;height:${Math.max(100, DIRS.length*30)}px;"><canvas id="cDir"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h3>Estado de proyectos</h3>
+        <div class="legend-row" id="pieLeg"></div>
+        <div style="position:relative;height:90px;"><canvas id="cPie"></canvas></div>
+      </div>
+    </div>
+    <div id="mainView"></div>
+  `;
+  renderKpis();
+  renderCharts();
+  renderDirView();
+}
+
+// ─── KPIs ────────────────────────────────────────────────────────
+function renderKpis() {
+  const total = P.length;
+  const comp  = P.filter(p => p.estado === "Completado").length;
+  const avg   = Math.round(P.reduce((a,b) => a + b.avance, 0) / P.length);
+  const rev   = P.filter(p => p.estado === "En revisión").length;
+  const urg   = P.filter(p => { const dl = daysLeft(p.limite); return dl !== null && dl <= 7; }).length;
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi ${activeFilter==='total'?'active':''}" onclick="filterKpi('total','Todos los proyectos',P)">
+      <div class="kpi-label">Total proyectos</div><div class="kpi-val">${total}</div>
+      <div class="kpi-sub">activos</div><div class="kpi-hint">clic para ver todos</div>
+    </div>
+    <div class="kpi ${activeFilter==='comp'?'active':''}" onclick="filterKpi('comp','Proyectos completados',P.filter(p=>p.estado==='Completado'))">
+      <div class="kpi-label">Completados</div><div class="kpi-val">${comp}</div>
+      <div class="kpi-sub">de ${total}</div><div class="kpi-hint">clic para ver</div>
+    </div>
+    <div class="kpi ${activeFilter==='avg'?'active':''}" onclick="filterKpi('avg','Avance promedio — todos',P)">
+      <div class="kpi-label">Avance promedio</div><div class="kpi-val">${avg}%</div>
+      <div class="kpi-sub">general</div><div class="kpi-hint">clic para ver todos</div>
+    </div>
+    <div class="kpi ${activeFilter==='rev'?'active':''}" onclick="filterKpi('rev','Proyectos en revisión',P.filter(p=>p.estado==='En revisión'))">
+      <div class="kpi-label">En revisión</div><div class="kpi-val">${rev}</div>
+      <div class="kpi-sub">${urg>0?`⚠ ${urg} con fecha urgente`:'requieren atención'}</div>
+      <div class="kpi-hint">clic para ver</div>
+    </div>
+  `;
+}
+
+function filterKpi(key, label, list) {
+  if (activeFilter === key) { clearFilter(); return; }
+  activeFilter = key; activeFilterLabel = label; activeDir = null; expanded = {};
+  renderKpis(); showFilteredProjects(list, label);
+}
+window.filterKpi = filterKpi;
+
+// ─── GRÁFICAS ────────────────────────────────────────────────────
+function renderCharts() {
+  const avgs    = DIRS.map(d => { const ps = P.filter(p => p.dir===d); return Math.round(ps.reduce((a,b)=>a+b.avance,0)/ps.length); });
+  const short   = DIRS.map(d => d.length>24 ? d.substring(0,24)+'…' : d);
+  const dirHex  = DIRS.map(d => DIR_COLORS[d] || '#ccc');
+
+  if (dirChart) dirChart.destroy();
+  dirChart = new Chart(document.getElementById('cDir'), {
+    type:'bar',
+    data:{labels:short, datasets:[{data:avgs, backgroundColor:dirHex, borderRadius:4, borderSkipped:false, hoverBackgroundColor:dirHex.map(c=>c+'cc')}]},
+    options:{indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      onClick:(e,els) => { if(els.length) openDirByName(DIRS[els[0].index]); },
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.raw+'%'}, bodyFont:{family:'Montserrat'}, titleFont:{family:'Montserrat'}}},
+      scales:{
+        x:{max:100, ticks:{color:'rgba(255,255,255,0.5)',font:{size:10,family:'Montserrat'},callback:v=>v+'%'}, grid:{color:'rgba(255,255,255,0.07)'}, border:{display:false}},
+        y:{ticks:{color:'rgba(255,255,255,0.75)',font:{size:10,family:'Montserrat'}}, grid:{display:false}, border:{display:false}}
+      }
+    }
+  });
+
+  const ec = {}; P.forEach(p => { ec[p.estado] = (ec[p.estado]||0)+1; });
+  const ests = Object.keys(ec), cnts = ests.map(e=>ec[e]), pcols = ests.map(e=>BAR_COL[e]||'#aaa');
+
+  document.getElementById('pieLeg').innerHTML = ests.map((e,i) =>
+    `<span class="leg ${activeFilter==='estado_'+e?'active':''}" onclick="filterByEstado('${e}')">
+      <span class="leg-dot" style="background:${pcols[i]}"></span>${e} (${cnts[i]})
+    </span>`
+  ).join('');
+
+  if (pieChart) pieChart.destroy();
+  pieChart = new Chart(document.getElementById('cPie'), {
+    type:'doughnut',
+    data:{labels:ests, datasets:[{data:cnts, backgroundColor:pcols, borderWidth:2, borderColor:'#6B1531', hoverBorderWidth:3}]},
+    options:{responsive:true, maintainAspectRatio:false, cutout:'65%',
+      onClick:(e,els) => { if(els.length) filterByEstado(ests[els[0].index]); },
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.raw+' proyectos'}, bodyFont:{family:'Montserrat'}, titleFont:{family:'Montserrat'}}}
+    }
+  });
+}
+
+function filterByEstado(estado) {
+  const key = 'estado_'+estado;
+  if (activeFilter === key) { clearFilter(); return; }
+  activeFilter = key; activeFilterLabel = 'Estado: '+estado; activeDir = null; expanded = {};
+  renderKpis(); renderCharts();
+  showFilteredProjects(P.filter(p=>p.estado===estado), 'Estado: '+estado);
+}
+window.filterByEstado = filterByEstado;
+
+// ─── VISTAS ──────────────────────────────────────────────────────
+function renderDirView() {
+  document.getElementById('mainView').innerHTML = `
+    <div class="section-hd"><hr><span>Proyectos por dirección</span><hr></div>
+    <div class="dir-grid">${DIRS.map(d => {
+      const ps = P.filter(p=>p.dir===d), avg = dirAvg(d), col = DIR_COLORS[d]||'#ccc';
+      const urgCount = ps.filter(p=>{ const dl=daysLeft(p.limite); return dl!==null&&dl<=7; }).length;
+      return `<div class="dir-card ${activeDir===d?'active':''}" onclick="openDirByName('${esc(d)}')">
+        <div class="dir-name">${d}</div>
+        <div class="dir-meta">
+          <span class="dir-count">${ps.length} proyecto${ps.length>1?'s':''}${urgCount>0?` · <span style="color:#FAC775;">${urgCount} urgente${urgCount>1?'s':''}</span>`:''}</span>
+          <span class="dir-avg">${avg}%</span>
+        </div>
+        <div class="prog-bg"><div class="prog-fill" style="width:${avg}%;background:${col};"></div></div>
+      </div>`;
+    }).join('')}</div>
+  `;
+}
+
+function renderProjView(dir) {
+  const ps   = P.filter(p=>p.dir===dir);
+  const idxs = ps.map(p=>P.indexOf(p));
+  const col  = DIR_COLORS[dir]||'#fff';
+  document.getElementById('mainView').innerHTML = `
+    <button class="back-btn" onclick="goBack()">&#8592; Volver a direcciones</button>
+    <div class="section-hd"><hr><span style="color:${col};">${dir}</span><hr></div>
+    <div class="proj-list">${ps.map((p,j)=>projCard(p,idxs[j])).join('')}</div>
+  `;
+}
+
+function showFilteredProjects(list, label) {
+  const idxs = list.map(p=>P.indexOf(p));
+  document.getElementById('mainView').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <button class="back-btn" onclick="clearFilter()">&#8592; Volver</button>
+      <div class="filter-tag">${label}</div>
+    </div>
+    <div class="proj-list" id="filteredList">${list.length ? list.map((p,i)=>projCard(p,idxs[i])).join('') : '<div class="empty">Sin proyectos en esta categoría.</div>'}</div>
+  `;
+}
+
+function projCard(p, i) {
+  const col    = BAR_COL[p.estado]||'#ccc';
+  const isOpen = expanded[i];
+  const fecha  = fechaBadge(p.limite);
+  return `<div class="proj-card">
+    <div class="proj-bar-top" style="background:${col};width:${p.avance}%;"></div>
+    <div class="proj-header" onclick="toggle(${i})">
+      <span class="proj-name">${p.nombre}</span>
+      <div class="proj-right">
+        ${fecha}
+        <span class="badge ${BADGE_CLS[p.estado]||''}">${p.estado}</span>
+        <span class="proj-pct">${p.avance}%</span>
+        <span class="arrow ${isOpen?'open':''}">&#9654;</span>
+      </div>
+    </div>
+    ${isOpen ? `<div class="proj-detail">
+      <div class="detail-row"><div class="detail-label">Descripción</div><div class="detail-text">${p.desc||'—'}</div></div>
+      <div class="detail-row"><div class="detail-label">Comentarios y seguimiento</div><div class="detail-text">${p.comentario||'—'}</div></div>
+      <div class="detail-grid">
+        <div><div class="detail-label">Director responsable</div><div class="detail-text" style="color:#F5C4B3;font-weight:600;">${p.director||'—'}</div></div>
+        <div><div class="detail-label">Dirección</div><div class="detail-text" style="color:${DIR_COLORS[p.dir]||'#fff'};">${p.dir}</div></div>
+        ${p.limite?`<div style="grid-column:1/-1;"><div class="detail-label">Fecha límite</div><div class="detail-text">${fechaBadge(p.limite,true)}</div></div>`:''}
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+function daysLeft(str) {
+  if (!str) return null;
+  const parts = str.split('/');
+  if (parts.length !== 3) return null;
+  const [d,m,y] = parts.map(Number);
+  if (isNaN(d)||isNaN(m)||isNaN(y)) return null;
+  return Math.ceil((new Date(y,m-1,d) - new Date()) / (1000*60*60*24));
+}
+
+function fechaBadge(str) {
+  if (!str) return '';
+  const dl = daysLeft(str);
+  if (dl === null) return `<span class="fecha-ok">${str}</span>`;
+  if (dl < 0)  return `<span class="fecha-urg">VENCIDA: ${str}</span>`;
+  if (dl <= 3) return `<span class="fecha-urg">Urgente: ${str} (${dl}d)</span>`;
+  if (dl <= 7) return `<span class="fecha-warn">Próxima: ${str} (${dl}d)</span>`;
+  return `<span class="fecha-ok">${str}</span>`;
+}
+
+function dirAvg(dir) { const ps=P.filter(p=>p.dir===dir); return Math.round(ps.reduce((a,b)=>a+b.avance,0)/ps.length); }
+
+function esc(s) { return s.replace(/'/g,"\\'"); }
+
+function toggle(i) { expanded[i]=!expanded[i]; renderMain(); }
+window.toggle = toggle;
+
+function openDirByName(dir) { activeFilter=null; activeDir=dir; expanded={}; renderKpis(); renderProjView(dir); }
+window.openDirByName = openDirByName;
+
+function clearFilter() { activeFilter=null; activeFilterLabel=""; activeDir=null; expanded={}; renderKpis(); renderDirView(); }
+window.clearFilter = clearFilter;
+
+function goBack() { activeDir=null; activeFilter=null; expanded={}; renderKpis(); renderDirView(); }
+window.goBack = goBack;
+
+function renderMain() {
+  if (activeFilter) {
+    let list;
+    if (activeFilter==='total'||activeFilter==='avg') list=P;
+    else if (activeFilter==='comp') list=P.filter(p=>p.estado==="Completado");
+    else if (activeFilter==='rev')  list=P.filter(p=>p.estado==="En revisión");
+    else if (activeFilter.startsWith('estado_')) list=P.filter(p=>p.estado===activeFilter.replace('estado_',''));
+    else list=P;
+    showFilteredProjects(list, activeFilterLabel);
+  } else if (activeDir) {
+    renderProjView(activeDir);
+  } else {
+    renderDirView();
+  }
+}
+
+// ─── INICIO ──────────────────────────────────────────────────────
+loadData();
+</script>
+</body>
+</html>
