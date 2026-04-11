@@ -1,713 +1,355 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Dashboard – Beneficiarios de Programas Sociales 2026</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg:#f0f4f8; --card:#fff; --primary:#1a56db; --primary-light:#e8f0fe;
-    --green:#057a55; --green-light:#def7ec; --red:#c81e1e; --red-light:#fde8e8;
-    --yellow:#92400e; --yellow-light:#fef3c7; --gray:#374151; --gray-light:#f9fafb;
-    --border:#e5e7eb; --shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
-    --shadow-md:0 4px 6px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.06);
-    --radius:10px; --male:#3b82f6; --female:#ec4899;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--gray);min-height:100vh;}
-  header{background:linear-gradient(135deg,#1e3a8a 0%,#1a56db 100%);color:#fff;
-    padding:24px 32px;display:flex;align-items:center;gap:20px;box-shadow:0 2px 8px rgba(0,0,0,.25);}
-  header .logo{font-size:2.2rem;}
-  header h1{font-size:1.4rem;font-weight:700;line-height:1.3;}
-  header p{font-size:.85rem;opacity:.85;margin-top:3px;}
-  .gen-badge{margin-left:auto;background:rgba(255,255,255,.15);border-radius:8px;
-    padding:7px 14px;font-size:.75rem;text-align:center;flex-shrink:0;line-height:1.5;}
-  main{max-width:1400px;margin:0 auto;padding:28px 24px;}
-  section{margin-bottom:36px;}
-  .section-title{font-size:1.05rem;font-weight:700;color:var(--primary);margin-bottom:16px;
-    padding-bottom:8px;border-bottom:2px solid var(--primary-light);display:flex;align-items:center;gap:8px;}
-  /* TILES */
-  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:16px;}
-  .tile{background:var(--card);border-radius:var(--radius);padding:20px 18px;
-    box-shadow:var(--shadow);text-align:center;border-top:4px solid var(--primary);}
-  .tile.green{border-top-color:#10b981;} .tile.red{border-top-color:#ef4444;}
-  .tile.yellow{border-top-color:#f59e0b;} .tile.purple{border-top-color:#8b5cf6;}
-  .tile .num{font-size:2rem;font-weight:800;line-height:1.1;}
-  .tile .lbl{font-size:.78rem;color:#6b7280;margin-top:4px;}
-  /* RECV CHIPS */
-  .recv-grid{display:flex;flex-wrap:wrap;gap:10px;}
-  .recv-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;
-    border-radius:999px;font-size:.82rem;font-weight:600;box-shadow:var(--shadow);
-    cursor:pointer;transition:transform .15s,box-shadow .15s,outline .1s;}
-  .recv-chip:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
-  .recv-chip.active-filter{outline:3px solid currentColor;outline-offset:2px;transform:translateY(-1px);}
-  .recv-chip.si{background:var(--green-light);color:var(--green);}
-  .recv-chip.no{background:var(--red-light);color:var(--red);}
-  .recv-chip.pend{background:var(--yellow-light);color:var(--yellow);}
-  .recv-chip .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
-  .recv-chip.si .dot{background:#10b981;} .recv-chip.no .dot{background:#ef4444;} .recv-chip.pend .dot{background:#f59e0b;}
-  /* STATUS FILTER */
-  .status-filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
-  .sf-btn{padding:7px 18px;border-radius:999px;font-size:.82rem;font-weight:700;
-    border:2px solid transparent;cursor:pointer;transition:all .15s;}
-  .sf-btn.sf-si{background:var(--green-light);color:var(--green);border-color:var(--green);}
-  .sf-btn.sf-no{background:var(--red-light);color:var(--red);border-color:var(--red);}
-  .sf-btn.sf-pend{background:var(--yellow-light);color:var(--yellow);border-color:#d97706;}
-  .sf-btn.sf-all{background:var(--primary-light);color:var(--primary);border-color:var(--primary);}
-  .sf-btn:hover{filter:brightness(.93);transform:translateY(-1px);}
-  .sf-btn.sf-active{box-shadow:0 0 0 3px rgba(0,0,0,.15);transform:translateY(-1px);}
-  /* DEP GRID */
-  .dep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(640px,1fr));gap:24px;}
-  @media(max-width:700px){.dep-grid{grid-template-columns:1fr;}}
-  .dep-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-md);overflow:hidden;}
-  .dep-header{background:linear-gradient(135deg,#1e3a8a,#1a56db);color:#fff;
-    padding:16px 20px;display:flex;justify-content:space-between;align-items:center;}
-  .dep-header .abbr{font-size:1.5rem;font-weight:800;}
-  .dep-header .name{font-size:.82rem;opacity:.9;margin-top:2px;max-width:400px;}
-  .total-badge{background:rgba(255,255,255,.2);border-radius:8px;padding:8px 14px;text-align:center;flex-shrink:0;}
-  .total-badge .n{font-size:1.4rem;font-weight:800;} .total-badge .l{font-size:.7rem;opacity:.85;}
-  .dep-body{padding:18px 20px;}
-  .prog-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
-  .prog-tag{background:var(--primary-light);color:var(--primary);border-radius:6px;padding:4px 10px;font-size:.75rem;font-weight:600;}
-  .stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:18px;}
-  .stat-box{background:var(--gray-light);border-radius:8px;padding:12px;text-align:center;border:1px solid var(--border);}
-  .stat-box .sn{font-size:1.35rem;font-weight:800;} .stat-box .sl{font-size:.72rem;color:#6b7280;margin-top:2px;}
-  .stat-box.ok{border-color:#10b981;background:var(--green-light);} .stat-box.ok .sn{color:var(--green);}
-  .stat-box.warn{border-color:#ef4444;background:var(--red-light);} .stat-box.warn .sn{color:var(--red);}
-  .charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;}
-  @media(max-width:500px){.charts-row{grid-template-columns:1fr;} .stats-row{grid-template-columns:1fr 1fr;}}
-  .chart-wrap{background:var(--gray-light);border-radius:8px;padding:14px;border:1px solid var(--border);}
-  .chart-wrap h4{font-size:.8rem;font-weight:700;color:#374151;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;}
-  .bar-list{display:flex;flex-direction:column;gap:6px;}
-  .bar-item{display:flex;align-items:center;gap:8px;font-size:.78rem;}
-  .bar-item .bi-name{width:130px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#374151;}
-  .bar-item .bi-track{flex:1;background:var(--border);border-radius:999px;height:10px;overflow:hidden;}
-  .bar-item .bi-fill{height:100%;border-radius:999px;background:var(--primary);transition:width .5s ease;}
-  .bar-item .bi-fill.green{background:#10b981;}
-  .bar-item .bi-val{width:40px;text-align:right;color:#6b7280;font-weight:600;}
-  /* CURP */
-  .curp-section{margin-top:16px;}
-  .curp-toggle{background:none;border:1px solid var(--red);color:var(--red);border-radius:6px;
-    padding:5px 12px;font-size:.78rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
-  .curp-toggle:hover{background:var(--red-light);}
-  .curp-table-wrap{display:none;margin-top:10px;overflow-x:auto;}
-  .curp-table-wrap.open{display:block;}
-  .curp-table{width:100%;border-collapse:collapse;font-size:.78rem;}
-  .curp-table th{background:#fde8e8;color:var(--red);padding:7px 10px;text-align:left;}
-  .curp-table td{padding:6px 10px;border-bottom:1px solid var(--border);}
-  .curp-table tr:nth-child(even) td{background:#fff5f5;}
-  .badge-len{display:inline-block;background:#fecaca;color:var(--red);border-radius:4px;padding:1px 6px;font-weight:700;}
-  .dl-btn{background:#10b981;color:#fff;border:none;border-radius:6px;padding:5px 12px;
-    font-size:.78rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;}
-  .dl-btn:hover{background:#059669;}
-  /* FILTER BAR */
-  .filter-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:20px;}
-  .filter-bar label{font-size:.85rem;font-weight:600;color:#374151;}
-  .filter-bar select,.filter-bar input{padding:7px 12px;border:1px solid var(--border);
-    border-radius:8px;font-size:.85rem;background:#fff;color:var(--gray);outline:none;}
-  .filter-bar select:focus,.filter-bar input:focus{border-color:var(--primary);}
-  .reset-btn{background:var(--primary);color:#fff;border:none;border-radius:8px;
-    padding:7px 16px;font-size:.85rem;font-weight:600;cursor:pointer;}
-  .reset-btn:hover{background:#1746c0;}
-  /* TABS */
-  .tab-nav{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px;}
-  .tab-btn{padding:10px 20px;font-size:.88rem;font-weight:600;border:none;background:none;
-    cursor:pointer;color:#6b7280;border-bottom:3px solid transparent;margin-bottom:-2px;}
-  .tab-btn:hover{color:var(--primary);} .tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);}
-  .tab-panel{display:none;} .tab-panel.active{display:block;}
-  footer{text-align:center;padding:24px;font-size:.78rem;color:#9ca3af;}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Montserrat',sans-serif;font-size:12px;}
+.wrap{background:#6B1531;min-height:100vh;padding:20px;}
+.topbar{margin-bottom:18px;}
+.topbar h1{font-size:16px;font-weight:600;color:#fff;letter-spacing:0.03em;}
+.topbar p{font-size:11px;color:rgba(255,255,255,0.6);margin-top:2px;}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:18px;}
+.kpi{background:rgba(255,255,255,0.1);border-radius:10px;padding:12px 14px;cursor:pointer;border:1.5px solid transparent;transition:background 0.15s,border-color 0.15s;}
+.kpi:hover{background:rgba(255,255,255,0.17);border-color:rgba(255,255,255,0.3);}
+.kpi.active{background:rgba(255,255,255,0.2);border-color:#F5C4B3;}
+.kpi-label{font-size:10px;color:rgba(255,255,255,0.6);margin-bottom:4px;}
+.kpi-val{font-size:22px;font-weight:600;color:#fff;}
+.kpi-sub{font-size:10px;color:rgba(255,255,255,0.45);margin-top:2px;}
+.kpi-hint{font-size:10px;color:rgba(255,255,255,0.3);margin-top:3px;}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
+.chart-box{background:rgba(255,255,255,0.08);border-radius:10px;padding:14px;}
+.chart-box h3{font-size:11px;font-weight:600;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;}
+.legend-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,0.7);cursor:pointer;padding:3px 7px;border-radius:6px;border:1px solid transparent;transition:background 0.15s;}
+.leg:hover{background:rgba(255,255,255,0.12);}
+.leg.active{background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.3);}
+.leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+.section-hd{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.section-hd span{font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.07em;white-space:nowrap;}
+.section-hd hr{flex:1;border:none;border-top:0.5px solid rgba(255,255,255,0.15);}
+.dir-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px;}
+.dir-card{background:rgba(255,255,255,0.1);border-radius:10px;padding:13px 15px;cursor:pointer;border:1.5px solid transparent;transition:background 0.15s,border-color 0.15s;}
+.dir-card:hover{background:rgba(255,255,255,0.16);border-color:rgba(255,255,255,0.3);}
+.dir-card.active{background:rgba(255,255,255,0.18);border-color:#F5C4B3;}
+.dir-name{font-size:11px;font-weight:600;color:#fff;margin-bottom:6px;line-height:1.4;}
+.dir-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+.dir-count{font-size:10px;color:rgba(255,255,255,0.55);}
+.dir-avg{font-size:12px;font-weight:600;color:#F5C4B3;}
+.prog-bg{height:4px;background:rgba(255,255,255,0.15);border-radius:10px;overflow:hidden;}
+.prog-fill{height:4px;border-radius:10px;}
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.1);border:none;border-radius:6px;padding:5px 12px;cursor:pointer;margin-bottom:12px;}
+.back-btn:hover{background:rgba(255,255,255,0.18);color:#fff;}
+.proj-list{display:flex;flex-direction:column;gap:8px;}
+.proj-card{background:rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;border:0.5px solid rgba(255,255,255,0.12);}
+.proj-header{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;cursor:pointer;gap:8px;}
+.proj-header:hover{background:rgba(255,255,255,0.06);}
+.proj-name{font-size:12px;font-weight:600;color:#fff;flex:1;line-height:1.4;}
+.proj-right{display:flex;align-items:center;gap:7px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+.badge{font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+.b-comp{background:#C0DD97;color:#27500A;}
+.b-tiem{background:#B5D4F4;color:#0C447C;}
+.b-revi{background:#FAC775;color:#633806;}
+.b-atra{background:#F7C1C1;color:#791F1F;}
+.b-paus{background:#D3D1C7;color:#444441;}
+.proj-pct{font-size:11px;font-weight:600;color:#F5C4B3;min-width:30px;text-align:right;}
+.proj-bar-top{height:2px;width:100%;}
+.proj-detail{padding:12px 14px;border-top:0.5px solid rgba(255,255,255,0.1);}
+.detail-label{font-size:10px;font-weight:600;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px;}
+.detail-text{font-size:12px;color:rgba(255,255,255,0.8);line-height:1.6;}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.detail-row{margin-bottom:10px;}
+.arrow{font-size:10px;color:rgba(255,255,255,0.4);transition:transform 0.2s;flex-shrink:0;}
+.arrow.open{transform:rotate(90deg);}
+.fecha-ok{font-size:10px;color:rgba(255,255,255,0.4);}
+.fecha-warn{font-size:10px;font-weight:600;color:#FAC775;background:rgba(250,199,117,0.15);padding:1px 6px;border-radius:4px;}
+.fecha-urg{font-size:10px;font-weight:600;color:#F7C1C1;background:rgba(247,193,193,0.2);padding:1px 6px;border-radius:4px;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.55;}}
+.filter-tag{font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.8);background:rgba(255,255,255,0.12);}
+.empty{font-size:12px;color:rgba(255,255,255,0.4);padding:20px;text-align:center;}
 </style>
-</head>
-<body>
-<header>
-  <div class="logo">📊</div>
-  <div>
-    <h1>Dashboard – Padrón de Beneficiarios de Programas Sociales 2026</h1>
-    <p>Estado de Quintana Roo &nbsp;·&nbsp; Generado automáticamente a partir de los archivos oficiales</p>
-  </div>
-  <div class="gen-badge">🔄 Actualizado<br><strong id="header-date"></strong></div>
-</header>
 
-<main>
-  <div class="tab-nav">
-    <button class="tab-btn active" onclick="switchTab('resumen',this)">📋 Resumen General</button>
-    <button class="tab-btn" onclick="switchTab('dependencias',this)">🏛️ Por Dependencia</button>
-    <button class="tab-btn" onclick="switchTab('curp',this)">🔎 Validación CURP</button>
+<div class="wrap">
+  <div class="topbar">
+    <h1>Seguimiento de Proyectos — ATD</h1>
+    <p>Abril 2026 · Secretaría Técnica</p>
   </div>
-
-  <!-- ═══ TAB 1: RESUMEN ═══ -->
-  <div class="tab-panel active" id="tab-resumen">
-    <section>
-      <p class="section-title">🔢 Totales globales</p>
-      <div class="tiles">
-        <div class="tile"><div class="num" id="tile-total">0</div><div class="lbl">Total beneficiarios</div></div>
-        <div class="tile green"><div class="num" id="tile-curpok">0</div><div class="lbl">CURPs válidas (18 chars)</div></div>
-        <div class="tile red"><div class="num" id="tile-curpbad">0</div><div class="lbl">CURPs inválidas</div></div>
-        <div class="tile" style="border-top-color:var(--male)"><div class="num" id="tile-h">0</div><div class="lbl">Hombres</div></div>
-        <div class="tile" style="border-top-color:var(--female)"><div class="num" id="tile-m">0</div><div class="lbl">Mujeres</div></div>
-        <div class="tile purple"><div class="num" id="tile-deps">14</div><div class="lbl">Dependencias con padrón</div></div>
-        <div class="tile yellow"><div class="num">18</div><div class="lbl">Total dependencias</div></div>
-      </div>
-    </section>
-    <section>
-      <p class="section-title">📥 Estado de recepción por dependencia (RECIBIDO)</p>
-      <div class="status-filter-bar">
-        <span style="font-size:.82rem;font-weight:600;color:#374151;align-self:center;">Filtrar dependencias:</span>
-        <button class="sf-btn sf-all sf-active" id="sfbtn-all"  onclick="applyStatusFilter('',this)">🔍 Todas (18)</button>
-        <button class="sf-btn sf-si"            id="sfbtn-si"   onclick="applyStatusFilter('SI',this)">✔ Recibidas SI (14)</button>
-        <button class="sf-btn sf-no"            id="sfbtn-no"   onclick="applyStatusFilter('NO',this)">✘ No recibidas (0)</button>
-        <button class="sf-btn sf-pend"          id="sfbtn-pend" onclick="applyStatusFilter('PENDIENTE',this)">⏳ Pendientes (4)</button>
-      </div>
-      <div class="recv-grid" id="recv-grid"></div>
-    </section>
-    <section>
-      <p class="section-title">📊 Distribución global</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;align-items:start;">
-        <div class="chart-wrap"><h4>Recepción por estado</h4><canvas id="chartRecibido" height="220"></canvas></div>
-        <div class="chart-wrap"><h4>Beneficiarios por dependencia</h4><canvas id="chartBenef" height="220"></canvas></div>
-        <div class="chart-wrap"><h4>Género global</h4><canvas id="chartGenero" height="220"></canvas></div>
-      </div>
-    </section>
-    <section>
-      <p class="section-title">🗺️ Municipios con más beneficiarios (global)</p>
-      <div class="chart-wrap"><h4>Top municipios</h4><div class="bar-list" id="bar-mun-global"></div></div>
-    </section>
-  </div>
-
-  <!-- ═══ TAB 2: POR DEPENDENCIA ═══ -->
-  <div class="tab-panel" id="tab-dependencias">
-    <div class="filter-bar">
-      <label>Filtrar:</label>
-      <input type="text" id="dep-search" placeholder="Buscar dependencia…" oninput="filterDeps()"/>
-      <select id="dep-recibido" onchange="filterDeps()">
-        <option value="">Todos los estados RECIBIDO</option>
-        <option value="SI">SI</option>
-        <option value="NO">NO</option>
-        <option value="PENDIENTE">PENDIENTE</option>
-      </select>
-      <button class="reset-btn" onclick="resetFilter()">↺ Limpiar</button>
+  <div class="kpis" id="kpis"></div>
+  <div class="charts-row">
+    <div class="chart-box">
+      <h3>Avance por dirección</h3>
+      <div style="position:relative;height:220px;"><canvas id="cDir"></canvas></div>
     </div>
-    <div class="dep-grid" id="dep-grid"></div>
+    <div class="chart-box">
+      <h3>Estado de proyectos</h3>
+      <div class="legend-row" id="pieLeg"></div>
+      <div style="position:relative;height:150px;"><canvas id="cPie"></canvas></div>
+    </div>
   </div>
+  <div id="mainView"></div>
+</div>
 
-  <!-- ═══ TAB 3: CURP ═══ -->
-  <div class="tab-panel" id="tab-curp">
-    <section>
-      <p class="section-title">🔎 Resumen de validación CURP por dependencia</p>
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;font-size:.85rem;background:#fff;border-radius:10px;overflow:hidden;box-shadow:var(--shadow-md);">
-          <thead>
-            <tr style="background:var(--primary);color:#fff;">
-              <th style="padding:12px 16px;text-align:left;">Dependencia</th>
-              <th style="padding:12px 16px;text-align:right;">Total</th>
-              <th style="padding:12px 16px;text-align:right;">Válidas ✔</th>
-              <th style="padding:12px 16px;text-align:right;">Inválidas ✘</th>
-              <th style="padding:12px 16px;text-align:left;">% Validez</th>
-            </tr>
-          </thead>
-          <tbody id="curp-summary-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-    <section style="margin-top:28px;">
-      <p class="section-title">⚠️ Registros con CURP inválida (longitud ≠ 18)</p>
-      <div id="curp-invalids-all"></div>
-    </section>
-  </div>
-</main>
-
-<footer>Dashboard · Beneficiarios de Programas Sociales 2026 · Quintana Roo · <span id="footer-date"></span></footer>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
-const MAIN_DATA = [
-  {no:1,  abrev:"FPMC",     inst:"Fundación de Parques y Museos de Cozumel",                                                          padron:"Becarios",                                                                      recibido:"SI"},
-  {no:2,  abrev:"SEECAT",   inst:"Servicio Estatal de Empleo y Capacitación para el Trabajo",                                         padron:"Bolsa de Trabajo / Feria de Empleo",                                            recibido:"SI"},
-  {no:18, abrev:"SEGOB",    inst:"Secretaría de Gobierno",                                                                            padron:"Gestores Sociales de las Comunidades del Municipio de Felipe Carrillo Puerto",   recibido:"SI"},
-  {no:3,  abrev:"INMAYA",   inst:"Instituto para el Desarrollo del Pueblo Maya y Comunidades Indígenas del Estado de Quintana Roo",   padron:"Dignatarios Mayas",                                                             recibido:"PENDIENTE"},
-  {no:20, abrev:"PPA",      inst:"Procuraduría de Protección de Medio Ambiente",                                                      padron:"Guardianes Comunitarios",                                                       recibido:"SI"},
-  {no:12, abrev:"SESA",     inst:"Servicios Estatales de Salud",                                                                      padron:"Becas por la Vida",                                                             recibido:"SI"},
-  {no:1,  abrev:"ASAQROO",  inst:"Agencia de Seguridad Alimentaria del Estado de Quintana Roo",                                       padron:"Comemos Todos",                                                                 recibido:"SI"},
-  {no:5,  abrev:"IEEJA",    inst:"Instituto Estatal para la Educación de Jóvenes y Adultos",                                          padron:"Jóvenes y Adultos en Rezago / Personas con Subsidio",                          recibido:"SI"},
-  {no:16, abrev:"SSC",      inst:"Secretaría de Seguridad Ciudadana",                                                                 padron:"Aspirantes a Instituciones Policiales",                                         recibido:"SI"},
-  {no:15, abrev:"SEMUJERES",inst:"Secretaría de las Mujeres",                                                                         padron:"Mujer es Poder",                                                                recibido:"SI"},
-  {no:6,  abrev:"IQJ",      inst:"Instituto Quintanarroense de la Juventud",                                                          padron:"Jóvenes Construyendo Esperanza y Estudiantes",                                  recibido:"SI"},
-  {no:9,  abrev:"SEDE",     inst:"Secretaría de Desarrollo Económico",                                                                padron:"Artesanos / Productores Hecho en Q. Roo",                                       recibido:"SI"},
-  {no:14, abrev:"UNICARIBE",inst:"Universidad del Caribe",                                                                            padron:"Estudiantes Universitarios",                                                    recibido:"PENDIENTE"},
-  {no:4,  abrev:"IESSOL",   inst:"Instituto de Economía Social y Solidaria del Estado de Quintana Roo",                               padron:"Artesanas del Bienestar",                                                       recibido:"SI"},
-  {no:8,  abrev:"SABGOB",   inst:"Secretaría Anticorrupción y Buen Gobierno",                                                         padron:"Guardianes del Buen Gobierno",                                                  recibido:"PENDIENTE"},
-  {no:10, abrev:"SEQ",      inst:"Secretaría de Educación",                                                                           padron:"Educación Básica (Tutores) – Mujeres en Educación Superior",                    recibido:"PENDIENTE"},
-  {no:13, abrev:"DIF",      inst:"Sistema para el Desarrollo Integral de la Familia del Estado de Quintana Roo",                      padron:"Grupos de atención prioritaria",                                                recibido:"SI"},
-  {no:17, abrev:"CGGS",     inst:"Despacho de la Coordinación General de Gestión Social",                                             padron:"Gestión Social (atendidos/resueltos)",                                          recibido:"SI"},
+const P=[
+  {nombre:"Integración de la Agenda Digital",dir:"Dir. Transformación y Agenda Digital",estado:"En revisión",avance:35,limite:"31/7/2026",director:"Dulce Hernández",desc:"La Agenda Digital es el instrumento de política pública que establece y articula los proyectos, estrategias y acciones prioritarias que los Sujetos Obligados llevarán a cabo para modernizar la gestión pública, fortalecer la interoperabilidad institucional y mejorar los servicios a la ciudadanía.",comentario:"Se trabaja en la agenda preliminar, en proceso de revisión. Por el momento no se requiere intervención del Director General."},
+  {nombre:"Informe de Gobierno",dir:"Dir. Planeación",estado:"En tiempo",avance:50,limite:"",director:"Andrés Hernández",desc:"Tercer corte del Cuarto Informe de Gobierno.",comentario:"Se tiene recabada la información por parte de las áreas. Se está revisando la información reportada. Se actualiza la estructura del Sistema derivado de la fusión CEMER-IQIT."},
+  {nombre:"Seguimiento Programático",dir:"Dir. Planeación",estado:"En revisión",avance:90,limite:"",director:"Andrés Hernández",desc:"Remisión de seguimiento programático del 1er Trimestre a la SEFIPLAN.",comentario:"Se emitió una observación por parte de la Dirección de Planeación. En espera de su atención para remitir el paquete completo a SEFIPLAN."},
+  {nombre:"Bullets La Voz del Pueblo",dir:"Dir. Planeación",estado:"En revisión",avance:90,limite:"",director:"Andrés Hernández",desc:"Integración de bullets La Voz del Pueblo.",comentario:"Se integró el documento correspondiente a la instalación de servicio de telefonía móvil en la zona gris Carrillo-Tulum. Se remitirá al enlace de la OG."},
+  {nombre:"Catálogo Estatal de Trámites y Servicios",dir:"Dir. Simplificación",estado:"En revisión",avance:25,limite:"",director:"Judith Cornelio",desc:"Inscripción de trámites y servicios.",comentario:"Se está trabajando con SEMA."},
+  {nombre:"Plataforma de Audiencias Públicas — Funcionalidades",dir:"GobDigital",estado:"En tiempo",avance:40,limite:"14/4/2026",director:"Geovanny Basto",desc:"Mejoras de funcionalidades para uso en la Audiencia de Isla Mujeres: Dashboard, Catálogo de Trámites, Migración de Solicitudes, Adjuntos, Búsquedas y Listados.",comentario:"Se está avanzando en las funcionalidades solicitadas."},
+  {nombre:"Plataforma de Audiencias Públicas — Capacitación",dir:"GobDigital",estado:"En tiempo",avance:10,limite:"10/4/2026",director:"Geovanny Basto",desc:"Preparación técnica (Presentación, Demo, Usuarios) para Capacitación.",comentario:"Documentar la presentación, generación de usuarios, instalación de servidor y el demo para capacitación."},
+  {nombre:"Plataforma de Gestión Social",dir:"GobDigital",estado:"Completado",avance:100,limite:"6/4/2026",director:"Geovanny Basto",desc:"Documentación y envío de propuesta de 3 mejoras a la funcionalidad actual.",comentario:"Propuestas de mejoras a la Plataforma de Gestión Social entregadas."},
+  {nombre:"Encuesta Construcción de Paz",dir:"GobDigital",estado:"En tiempo",avance:10,limite:"18/4/2026",director:"Geovanny Basto",desc:"Mejoras y adecuaciones del sistema.",comentario:"Realizar las adecuaciones solicitadas en la reunión con la Secretaría de Gobierno."},
+  {nombre:"Directorio de la SP",dir:"GobDigital",estado:"En tiempo",avance:40,limite:"18/4/2026",director:"Geovanny Basto",desc:"Avanzar en las funcionalidades solicitadas para una próxima presentación: importación de contactos y adecuaciones en el reporteador.",comentario:"Se avanza con adecuaciones solicitadas en reunión con el equipo de la SP."},
+  {nombre:"Soporte de Plataformas",dir:"GobDigital",estado:"En tiempo",avance:30,limite:"",director:"Geovanny Basto",desc:"Soporte a plataformas implementadas y en uso constante: Sistema de Informe de Gobierno (SIG), SUAPQROO.",comentario:"Realizar el soporte, mantenimiento y adecuaciones de mejora a plataformas implementadas."},
+  {nombre:"Comité de Adquisiciones",dir:"Dir. Admtva.",estado:"Completado",avance:100,limite:"",director:"Jorge Uc",desc:"Instalación de comité de adquisiciones y firma de acta de primera sesión.",comentario:"Completado."},
+  {nombre:"Actualización Organigrama",dir:"Dir. Admtva.",estado:"En revisión",avance:50,limite:"",director:"Jorge Uc",desc:"Actualización del organigrama, se encuentra en revisión del área de presupuesto de la SEFIPLAN.",comentario:"En proceso de revisión."},
+  {nombre:"Excelencia en el Servicio",dir:"Dir. Admtva.",estado:"En tiempo",avance:60,limite:"",director:"Jorge Uc",desc:"Se actualizan los puntos a cumplir y se cotizan las señaléticas.",comentario:"En proceso de cotización y actualización de puntos."},
+  {nombre:"Junta de Gobierno",dir:"Dir. Admtva.",estado:"En tiempo",avance:10,limite:"13/4/2026",director:"Jorge Uc",desc:"Trabajando sobre los puntos que corresponden a la dirección administrativa para la Junta de Gobierno.",comentario:"Incluye: Informe Trimestral de Actividades, Informe Financiero y Presupuestal, avance de adquisiciones e infraestructura, regularización de bienes muebles e inmuebles."},
+  {nombre:"Transferencia de Bienes",dir:"Dir. Admtva.",estado:"En revisión",avance:60,limite:"",director:"Jorge Uc",desc:"Regularización de la transferencia de bienes muebles de la Oficialía Mayor a la ATD.",comentario:"Se tuvo acercamiento con la subdirección de bienes de la OM. Se realizará un acta de entrega-recepción con fecha retroactiva. Los bienes ya están identificados."},
+  {nombre:"Solicitud Espacio Zona Norte",dir:"Dir. Admtva.",estado:"En tiempo",avance:80,limite:"13/4/2026",director:"Jorge Uc",desc:"Solicitud de un espacio para el personal de la Zona Norte.",comentario:"Oficio de solicitud realizado. Fecha de entrega del espacio: 13 de abril. Visita programada para recepción de bienes y firma de acta."},
+  {nombre:"Trámites Digitales — Mejora Regulatoria",dir:"Coord. Simplificación",estado:"En tiempo",avance:78,limite:"",director:"Mario Luévano",desc:"Digitalización de 41 trámites y servicios con la empresa SCS, divididos en 3 fases.",comentario:"Cronograma de agenda para la segunda fase de mapeo de trámites en proceso."},
+  {nombre:"Capacitación — Sistema de Audiencias Públicas",dir:"Dir. Vinculación",estado:"En tiempo",avance:40,limite:"10/4/2026",director:"Karla Suárez",desc:"Coordinación logística para la capacitación del Sistema de Registro de Audiencias Públicas.",comentario:"En proceso: determinación presencial/virtual, convocatoria, formulario de registro, enlace virtual, oficio de espacio físico."},
+  {nombre:"Diagnóstico de Necesidades de Capacitación",dir:"Dir. Vinculación",estado:"Pausado",avance:10,limite:"",director:"Karla Suárez",desc:"Identificar necesidades de capacitación de las personas servidoras públicas de la ATD y de la APE.",comentario:"Se plantearon estrategias: diagnóstico interno, coordinación con Dir. Gral. del Servicio Profesional de Carrera, calendario de capacitaciones 2026 y sistema de constancias."},
+  {nombre:"Directorio Único ATD",dir:"Dir. Vinculación",estado:"En tiempo",avance:60,limite:"",director:"Karla Suárez",desc:"Coadyuvar en la integración del Directorio Único de la ATD en coordinación con ST.",comentario:"Se solicitó a GobDigital ajustes a la plataforma. Se canalizó información con ajustes al ST. Pendiente: identificar contactos vigentes."},
+  {nombre:"Programa Quintanarroense de Cultura Institucional",dir:"Dir. Vinculación",estado:"Con retraso",avance:30,limite:"",director:"Karla Suárez",desc:"Vinculación con la Secretaría de las Mujeres en temas transversales de prevención de violencias.",comentario:"Pendiente: actualizar acta del Comité de Igualdad de Género, integrar expediente, convocar segunda sesión ordinaria. Cargar evidencias ÚNETE (marzo). Habilitar buzones de quejas. Preparar actividades 25N."},
+  {nombre:"3x Mi Salud",dir:"Dir. Vinculación",estado:"Pausado",avance:0,limite:"",director:"Karla Suárez",desc:"Iniciativa del Gobierno para combatir obesidad y sobrepeso: sin bebidas azucaradas, sin comida chatarra, actividad física diaria (10,000 pasos).",comentario:"Pendiente: oficio de designación para SSA-SESA, oficio exhorto interior ATD, revisión documental, calendario de actividades, reunión informativa al personal, reportes y difusión."},
+  {nombre:"Sistema de Gestión Social",dir:"Dir. Vinculación",estado:"En revisión",avance:50,limite:"10/4/2026",director:"Karla Suárez",desc:"Seguimiento a atenciones ciudadanas admitidas en la ATD en coordinación con la oficina de la gobernadora y el ST.",comentario:"Actualización semanal de seguimiento de solicitudes ciudadanas. Solicitud de actualización de nombre de usuario pendiente."},
+  {nombre:"Servicio Social",dir:"Dir. Vinculación",estado:"Pausado",avance:20,limite:"",director:"Karla Suárez",desc:"Ruta crítica para Servicio Social.",comentario:"Paso a paso del proceso de SS, presentación visual, reunión con equipo designado, identificación de perfiles, vinculación con instituciones de media y superior."},
+  {nombre:"International Youth Foundation",dir:"Dir. Vinculación",estado:"En tiempo",avance:40,limite:"1/6/2026",director:"Karla Suárez",desc:"Programa Transformando Vidas: IA. Certificación en Inteligencia Artificial para Funcionarios Públicos.",comentario:"Recopilar estadísticas de certificaciones. Vincular escuelas de media superior. Cert. IA Sector Público: concretar próximos pasos con IYF. 2ª Edición Cancún (junio): definir espacio, fechas y lista de 50 participantes."},
+  {nombre:"Convenio UQROO",dir:"Dir. Jurídica",estado:"En tiempo",avance:70,limite:"10/4/2026",director:"Juan Basto",desc:"Convenio de colaboración entre la UQROO y la ATD para actividades académicas, científicas, culturales y de innovación tecnológica.",comentario:"Documento elaborado. Con fecha 08 de abril de 2026 será remitido a las partes para revisión y validación."},
+  {nombre:"Acuerdo International Youth Foundation",dir:"Dir. Jurídica",estado:"En tiempo",avance:60,limite:"10/4/2026",director:"Juan Basto",desc:"Acuerdo de colaboración entre el Gobierno de Quintana Roo (ATD) y la IYF para transformación digital, reducción de brecha tecnológica y fortalecimiento de habilidades digitales.",comentario:"Socializado con IYF con visto bueno. Se procederá a remitirlo a SABGOB para observación y validación."},
+  {nombre:"Convenio ID Indígena — Ciberseguridad",dir:"Dir. Jurídica",estado:"En tiempo",avance:70,limite:"10/4/2026",director:"Juan Basto",desc:"Convenio de colaboración entre la ATD y Robo de Identidad MX para ciberseguridad, protección de identidad digital, prevención de fraudes e inclusión digital.",comentario:"Validado por la Dirección Jurídica con observaciones incorporadas. La Dir. de Transformación Digital procederá a socializarlo con Robo de Identidad MX a más tardar el 08/04/2026."},
+  {nombre:"Reglamento Interior ATD",dir:"Dir. Jurídica",estado:"En revisión",avance:50,limite:"10/4/2026",director:"Juan Basto",desc:"Reglamento Interior de la ATD: organización, estructura y funcionamiento interno. Define atribuciones de la Dirección General y sus unidades administrativas.",comentario:"Con fecha 06/04/2026 se remitió circular a los Directores de la ATD para revisión y aportaciones. Fecha límite de observaciones: 08/04/2026. Posterior remisión a SABGOB y SEFIPLAN."},
+  {nombre:"Ley de Gobierno Digital",dir:"Dir. Jurídica",estado:"En tiempo",avance:40,limite:"17/4/2026",director:"Juan Basto",desc:"Ley de Gobierno Digital para el Estado de Quintana Roo y sus Municipios: digitalizar trámites, mejorar eficiencia gubernamental, fortalecer transparencia e interacción ciudadana.",comentario:"Socializada con SABGOB para revisión y visto bueno. Será analizada en mesa de trabajo el 17 de abril de 2026."},
+  {nombre:"Decreto Comisión Intersecretarial de TICS",dir:"Dir. Jurídica",estado:"En tiempo",avance:50,limite:"17/4/2026",director:"Juan Basto",desc:"Decreto que crea la Comisión Intersecretarial de TIC, Gobierno Digital y Datos del Poder Ejecutivo de Quintana Roo para coordinar, evaluar y supervisar proyectos tecnológicos.",comentario:"Socializado con SABGOB para conocimiento, revisión y validación."},
+  {nombre:"Convenio ITSFCP",dir:"Dir. Jurídica",estado:"En tiempo",avance:50,limite:"17/4/2026",director:"Juan Basto",desc:"Convenio de colaboración entre el ITS de Felipe Carrillo Puerto y la ATD para proyectos de tecnología, innovación y transformación digital.",comentario:"Convenio elaborado. Será socializado con el área de vinculación del ITSFCP para validación o emisión de observaciones."},
+  {nombre:"Comité de TICS",dir:"Coord. Digital",estado:"En tiempo",avance:30,limite:"17/4/2026",director:"Agustín Galindo",desc:"Reunión de seguimiento del proyecto de Ley de Transformación Digital.",comentario:"La próxima reunión revisará y analizará el documento propuesto por la ATD, en coordinación con personal directivo de las áreas normativas y de tecnologías de SABGOB."},
+  {nombre:"Zona Gris",dir:"Coord. Digital",estado:"En revisión",avance:100,limite:"",director:"Agustín Galindo",desc:"Reunión con TELCEL-TELMEX para definir parámetros y necesidades para ampliar la cobertura existente.",comentario:"TELCEL informó que el equipo instalado es el presupuestado. Realizará pruebas hasta el 30 de abril para ampliar 5 km más. Se propuso gestión de CFE para energizar la torre 'La Selva'."},
+  {nombre:"Comunicación Zona Gris",dir:"Coord. Digital",estado:"En revisión",avance:100,limite:"7/4/2026",director:"Agustín Galindo",desc:"Ficha informativa (Bullets) para el enlace de comunicación sobre la cobertura de señal de la torre 'El Faisán'.",comentario:"En espera de retroalimentación de la ficha emitida."},
+  {nombre:"Empresa Crowdstrike",dir:"Coord. Digital",estado:"En tiempo",avance:0,limite:"13/4/2026",director:"Agustín Galindo",desc:"El Departamento de Ciberseguridad realizará revisión de la herramienta EDR/EXDR Falcon Crowdstrike.",comentario:"Finalidad: revisar y determinar la pertinencia de la herramienta. La presentación será realizada por el Departamento de Ciberseguridad."},
 ];
 
-const DEP_DATA = {
-  ASAQROO:{
-    total:52456, curpValidas:52456, curpInvalidas:0, hombres:2857, mujeres:49598,
-    programas:["COMEMOS TOD@S"],
-    municipios:[["BENITO JUAREZ",27912],["OTHON P. BLANCO",6470],["SOLIDARIDAD",5120],["FELIPE CARRILLO PUERTO",3661],["COZUMEL",1758],["BACALAR",1697],["ISLA MUJERES",1301],["LAZARO CARDENAS",1246],["PUERTO MORELOS",1137],["TULUM",1078]],
-    localidades:[["CANCUN",22600],["PLAYA DEL CARMEN",4736],["CHETUMAL",4356],["BENITO JUAREZ",4198],["COZUMEL",1738],["FELIPE CARRILLO PUERTO",1430],["ALFREDO V. BONFIL",985],["ISLA MUJERES",805],["LEONA VICARIO",624],["BACALAR",556]],
-    invalids:[]
-  },
-  FPMC:{
-    total:1018, curpValidas:1004, curpInvalidas:14, hombres:426, mujeres:592,
-    programas:["BECAS"],
-    municipios:[["COZUMEL",1018]],
-    localidades:[["COZUMEL",1018]],
-    invalids:[
-      {curp:"SETV170926MQRCNA2",  nombre:"VIANEY ELIZABETH SEGURA TEC",    len:17},
-      {curp:"TEZG150608HEZPB9",   nombre:"GIBRAN MATIAS TZEC ZAPATA",      len:16},
-      {curp:"MACR1512231MQRRCNA0",nombre:"RENATA ITZEL MARTIN CAUICH",      len:19},
-      {curp:"UIPR140518HQRCCA0",  nombre:"RICHARD ANDRES UICAB PECH",      len:17},
-      {curp:"TOLA160226MCSLPA5",  nombre:"ALONDRA JIREH TOLEDO LOPEZ",     len:17},
-      {curp:"EIPL170425HQRSA0",   nombre:"LUIS JORGE ESPINOSA PEREZ",      len:16},
-      {curp:"EEPJ140211HQRSTA7",  nombre:"JESUS LEONARDO ESTRELLA PAT",    len:17},
-      {curp:"GOBA150226HQRLLA1",  nombre:"ALONZO GAMALIEL GONZALEZ BALAM", len:17},
-      {curp:"SAHI160825HPLRNA0",  nombre:"IAN YADIEL SALAS HERNANDEZ",     len:17},
-      {curp:"IIG131014MQRRRVA2",  nombre:"IVANNA IRIZZONT GARCIA",         len:17},
-      {curp:"CAVL130712HCSHZA9",  nombre:"LUIS MARIO CHAVEZ VAZQUEZ",      len:17},
-      {curp:"MEPI120314HQNRNA2",  nombre:"IAN LEONARDO MENDOZA PAREDES",   len:17},
-      {curp:"POCCO070506MQRLHNA0",nombre:"CANDELARIA ESMERALDA POOL CHAN",  len:19},
-      {curp:"GAYO040526HSLRNA2",  nombre:"OSCAR MAXIMILIANO GARCIA YOUNG", len:17}
-    ]
-  },
-  IEEJA:{
-    total:4711, curpValidas:4711, curpInvalidas:0, hombres:2249, mujeres:2462,
-    programas:["INEA-POA","SIN REZAGO","REC SAB","TECZMAYA","CERESO","65 Y MAS","BIENESTAR-ADULTOSMAY","TECCHETU","SECMUJQR","FAMILIAR","USICAMM","CEFEREPSI","TITULAR"],
-    municipios:[["BENITO JUAREZ",1747],["SOLIDARIDAD",933],["OTHON P. BLANCO",650],["FELIPE CARRILLO PUERTO",416],["BACALAR",302],["JOSE MARIA MORELOS",205],["LAZARO CARDENAS",179],["COZUMEL",141],["TULUM",100],["ISLA MUJERES",30]],
-    localidades:[["CANCUN",1706],["PLAYA DEL CARMEN",927],["CHETUMAL",421],["FELIPE CARRILLO PUERTO",186],["BACALAR",152],["COZUMEL",141],["JOSE MARIA MORELOS",98],["KANTUNILKIN",97],["TULUM",86],["TEPICH",67]],
-    invalids:[]
-  },
-  IEESSOL:{
-    total:4177, curpValidas:4177, curpInvalidas:0, hombres:1174, mujeres:3003,
-    programas:["Programa Integral de Cooperativismo Comunitario Maya","Potencialización de Esfuerzos a través de Cooperativismo","Programa de Artesanas del Bienestar"],
-    municipios:[["FELIPE CARRILLO PUERTO",1159],["JOSE MARIA MORELOS",1117],["BACALAR",506],["TULUM",443],["OTHON P. BLANCO",437],["LAZARO CARDENAS",383],["BENITO JUAREZ",84],["SOLIDARIDAD",36],["PUERTO MORELOS",12]],
-    localidades:[["JOSE MARIA MORELOS",220],["KANTUNILKIN",158],["TIHOSUCO",120],["TEPICH",81],["CANDELARIA",80],["OTHON P. BLANCO",70],["MOROCOY",68],["FELIPE CARRILLO PUERTO",65],["SAHCAB MUCUY",62],["X-PICHIL",61]],
-    invalids:[]
-  },
-  IQJ:{
-    total:58, curpValidas:56, curpInvalidas:2, hombres:40, mujeres:18,
-    programas:["ALBERGUE ESTUDIANTIL 2026"],
-    municipios:[["FELIPE CARRILLO PUERTO",15],["JOSE MARIA MORELOS",10],["OTHON P. BLANCO",9],["BACALAR",7],["SOLIDARIDAD",5],["COZUMEL",2],["LAZARO CARDENAS",2],["TULUM",1],["BENITO JUAREZ",1]],
-    localidades:[["FELIPE CARRILLO PUERTO",11],["BULUKAX",4],["CHETUMAL",4],["PLAYA DEL CARMEN",4],["JOSE MARIA MORELOS",3],["COZUMEL",2],["PALMAR",2],["BACALAR",2],["FRANCISCO VILLA",2],["REFORMA",2]],
-    invalids:[
-      {curp:"MEJC0810123MQRNMRA2",nombre:"MENDEZ JIMENEZ CRISTINA",       len:19},
-      {curp:"UUPJ0402HQRLLNA1",   nombre:"ULUAC POOL JONHATAN YAHIR",     len:16}
-    ]
-  },
-  PPA:{
-    total:150, curpValidas:142, curpInvalidas:8, hombres:94, mujeres:56,
-    programas:["Guardianes Comunitarios"],
-    municipios:[["OTHON P. BLANCO",59],["BENITO JUAREZ",20],["TULUM",20],["COZUMEL",11],["BACALAR",10],["JOSE MARIA MORELOS",10],["FELIPE CARRILLO PUERTO",10],["ISLA MUJERES",10]],
-    localidades:[["Chemuyil",11],["Cozumel",11],["Ursulo Galvan",10],["Calderas Barlovento",10],["Bacalar",10],["Laguna Om",10],["Kantemo",10],["Huay Pix",10],["Xcalak",10],["Noh-Bec",10]],
-    invalids:[
-      {curp:"COPN770924HVNRR07",  nombre:"NORBERTO CONTRERAS PARRA",      len:17},
-      {curp:"JUMF72011HVZRDR08",  nombre:"FRANCISCO JUAREZ MEDINA",        len:17},
-      {curp:"DEDM632009S",        nombre:"MAYTHE DANIS DIAZ",              len:11},
-      {curp:"OOMS790627MMNCC08",  nombre:"SOCORRO OCHOA MENERA",           len:17},
-      {curp:"BACC970923QA7",      nombre:"CELIA MITZEL BARRANCO CEN",     len:13},
-      {curp:"GUZM9905051G7",      nombre:"MARICELA GUERRERO ZACARIAZ",    len:13},
-      {curp:"MEPI9408295V4",      nombre:"INDRY MELINDA MENDEZ PAMPLONA", len:13},
-      {curp:"MORD020815MCCRMR A3",nombre:"ARINA VANESSA MORALES RAMIREZ", len:19}
-    ]
-  },
-  SEGOB:{
-    total:98, curpValidas:98, curpInvalidas:0, hombres:75, mujeres:23,
-    programas:["Apoyos a Gestores Sociales – Municipio Felipe Carrillo Puerto"],
-    municipios:[["FELIPE CARRILLO PUERTO",98]],
-    localidades:[["SAN ANTONIO NUEVO",3],["CHUMPON",2],["CHAN CAH VERACRUZ",2],["X-HAZIL SUR",2],["JOSE MARIA PINO SUAREZ",2],["X-YATIL",2],["SENOR",2],["YAXLEY",2],["KAMPOCOLCHE NUEVO",2],["TIXCACAL GUARDIA",2]],
-    invalids:[]
-  },
-  SEMUJERES:{
-    total:45863, curpValidas:45863, curpInvalidas:0, hombres:0, mujeres:45863,
-    programas:["MUJER ES PODER"],
-    municipios:[["BENITO JUAREZ",13896],["OTHON P. BLANCO",8840],["FELIPE CARRILLO PUERTO",5106],["PLAYA DEL CARMEN",4681],["JOSE MARIA MORELOS",3197],["BACALAR",2339],["TULUM",2245],["COZUMEL",2160],["LAZARO CARDENAS",1571],["PUERTO MORELOS",1170]],
-    localidades:[["CANCUN",11440],["CHETUMAL",5775],["PLAYA DEL CARMEN",4318],["COZUMEL",2051],["FELIPE CARRILLO PUERTO",1832],["BENITO JUAREZ",1309],["JOSE MARIA MORELOS",1169],["TULUM",1150],["PUERTO MORELOS",1047],["BACALAR",660]],
-    invalids:[]
-  },
-  SSC:{
-    total:79, curpValidas:79, curpInvalidas:0, hombres:22, mujeres:57,
-    programas:["Becas – Aspirantes a Instituciones Policiales de Seguridad Ciudadana Estatales"],
-    municipios:[["OTHON P. BLANCO",67],["BENITO JUAREZ",11],["PLAYA DEL CARMEN",2],["YUCATAN",1]],
-    localidades:[["CHETUMAL",57],["CANCUN",11],["POBLADO SERGIO BUTRON CASAS",3],["PLAYA DEL CARMEN",2],["OTROS",6]],
-    invalids:[]
-  },
-  SEDE:{
-    total:1015, curpValidas:1013, curpInvalidas:2, hombres:321, mujeres:652,
-    programas:["Programa de Diversificación y Marketing Artesanal","Programa para el Fortalecimiento Productivo","Programa Impulso Comercial Artesanal","Distintivo \"Hecho en Quintana Roo\""],
-    municipios:[["OTHON P. BLANCO",211],["BACALAR",184],["FELIPE CARRILLO PUERTO",162],["TULUM",133],["BENITO JUAREZ",127],["PLAYA DEL CARMEN",73],["LAZARO CARDENAS",41],["JOSE MARIA MORELOS",34]],
-    localidades:[["X-PICHIL",61],["CHETUMAL",60],["LOS DIVORCIADOS",47],["HONDZONOT",43],["BACALAR",43],["SAHCAB MUCUY",40],["JESUS MARTINEZ ROSS",31]],
-    invalids:[
-      {curp:"CAME840722I47",  nombre:"Erica Castillo Melendez", len:13},
-      {curp:"ROCM880228H",    nombre:"Miguel Rosas Correa",      len:11}
-    ]
-  },
-  CGGS:{
-    total:26239, curpValidas:26239, curpInvalidas:0, hombres:6944, mujeres:19295,
-    programas:["Gestión Social"],
-    municipios:[["BENITO JUAREZ",12650],["OTHON P. BLANCO",6447],["SOLIDARIDAD",2904],["FELIPE CARRILLO PUERTO",1076],["COZUMEL",814],["JOSE MARIA MORELOS",635],["BACALAR",495],["TULUM",486],["LAZARO CARDENAS",362],["PUERTO MORELOS",212]],
-    localidades:[["CANCUN",10255],["CHETUMAL",5683],["PLAYA DEL CARMEN",2722],["BENITO JUAREZ",2214],["COZUMEL",775],["FELIPE CARRILLO PUERTO",687],["JOSE MARIA MORELOS",407],["TULUM",403],["BACALAR",345]],
-    invalids:[]
-  },
-  DIF:{
-    total:2738, curpValidas:2736, curpInvalidas:2, hombres:769, mujeres:1969,
-    programas:["Programas de Ayuda Social a Grupos de Atención Prioritaria","Programa de Entrega de Apoyos de Asistencia Social y Atención Ciudadana"],
-    municipios:[["OTHON P. BLANCO",1896],["BENITO JUAREZ",224],["BACALAR",156],["JOSE MARIA MORELOS",144],["FELIPE CARRILLO PUERTO",122],["SOLIDARIDAD",66],["COZUMEL",30],["PUERTO MORELOS",28]],
-    localidades:[["CHETUMAL",1597],["CANCUN",212],["JOSE MARIA MORELOS",60],["CALDERITAS",57],["PLAYA DEL CARMEN",57],["FELIPE CARRILLO PUERTO",57],["MOROCOY",47],["BACALAR",39],["COZUMEL",28]],
-    invalids:[
-      {curp:"AECF750508HQCNL07", nombre:"BERNARDINA CHAN TUK",   len:17},
-      {curp:"POGM890825MQRLT08", nombre:"JAIME PEREZ BERNARDO",  len:17}
-    ]
-  },
-  SESA:{
-    total:195, curpValidas:181, curpInvalidas:14, hombres:113, mujeres:82,
-    programas:["BECAS POR LA VIDA"],
-    municipios:[["OTHON P. BLANCO",56],["PLAYA DEL CARMEN",33],["FELIPE CARRILLO PUERTO",28],["JOSE MARIA MORELOS",26],["BENITO JUAREZ",14],["TULUM",9],["COZUMEL",9],["BACALAR",9],["PUERTO MORELOS",7],["ISLA MUJERES",4]],
-    localidades:[["PLAYA DEL CARMEN",33],["CANCUN",14],["CHETUMAL",13],["SERGIO BUTRON CASAS",10],["FELIPE CARRILLO PUERTO",9],["KANTEMO",9],["COZUMEL",9],["LAGUNA GUERRERO",9],["SABAN",8],["JOSE MARIA MORELOS",8]],
-    invalids:[
-      {curp:"AUVJ130921MQRLLDA47", nombre:"JADE ARLETH ALCUDIA VALLEJOS",       len:19},
-      {curp:"AUVJ130921MQRLLDA47", nombre:"JADE ARLETH ALCUDIA VALLEJOS",       len:19},
-      {curp:"RIMD130221HQRCRG",    nombre:"DIEGO ALEXANDER RICARDEZ MORALES",   len:16},
-      {curp:"RIMD130221HQRCRG",    nombre:"DIEGO ALEXANDER RICARDEZ MORALES",   len:16},
-      {curp:"AUVJ130921MQRLLDA47", nombre:"JADE ARLETH ALCUDIA VALLEJOS",       len:19},
-      {curp:"PEPJ120428HQRCCN",    nombre:"JONATHAN GAEL PECH PECH",            len:16},
-      {curp:"RIMD130221HQRCRG",    nombre:"DIEGO ALEXANDER RICARDEZ MORALES",   len:16},
-      {curp:"RIMD130221HQRCRG",    nombre:"DIEGO ALEXANDER RICARDEZ MORALES",   len:16},
-      {curp:"AUVJ130921MQRLLDA47", nombre:"JADE ARLETH ALCUDIA VALLEJOS",       len:19},
-      {curp:"AUVJ130921MQRLLDA47", nombre:"JADE ARLETH ALCUDIA VALLEJOS",       len:19},
-      {curp:"AUVJ130921MQRLLDA47", nombre:"JADE ARLETH ALCUDIA VALLEJOS",       len:19},
-      {curp:"AUVJ130921MQRLLDA47", nombre:"JADE ARLETH ALCUDIA VALLEJOS",       len:19},
-      {curp:"AUVJ130921MQRLLDA47", nombre:"JADE ARLETH ALCUDIA VALLEJOS",       len:19},
-      {curp:"AUVJ130921MQRLLDA47", nombre:"JADE ARLETH ALCUDIA VALLEJOS",       len:19}
-    ]
-  },
-  SEECAT:{
-    total:12916, curpValidas:12869, curpInvalidas:47, hombres:6731, mujeres:6185,
-    programas:["Bolsa de trabajo","Feria de empleo"],
-    municipios:[["BENITO JUAREZ",5638],["SOLIDARIDAD",4245],["OTHON P. BLANCO",2817],["TULUM",97],["ISLA MUJERES",50],["FELIPE CARRILLO PUERTO",32],["COZUMEL",16],["JOSE MARIA MORELOS",8]],
-    localidades:[["Sin Dato",12916]],
-    invalids:[
-      {curp:"LOGA66Sin datos719HHGPNRSin datos4",               nombre:"ARTURO LOPEZ GONZALEZ",               len:34},
-      {curp:"CATE92Sin datos616HQRNZNSin datos1",               nombre:"JOSE ENRIQUE CANCHE TUZ",             len:34},
-      {curp:"SEGR6Sin datosSin datos13Sin datosMDFPRXSin datos8",nombre:"ROXANA SEPULVEDA GARCIA",             len:50},
-      {curp:"CECF96Sin datos1Sin datos5HQRNNRSin datos5",        nombre:"FERNANDO ESTEBAN CEN CANUL",          len:42},
-      {curp:"LOFM841221HDFPGRSin datos5",                        nombre:"MARTIN LOPEZ FIGUEROA",               len:26},
-      {curp:"GALM71Sin datos116HDFLRRSin datos2",                nombre:"MARCELO ANTONIO GALINDO LARA",        len:34},
-      {curp:"BOCA961Sin datos14HCCRHRSin datos9",                nombre:"AURELIO RUBEN BORGES CAHUICH",        len:34},
-      {curp:"MOAP66Sin datos513HNENNDSin datos8",                nombre:"PEDRO ADALBERTO MONCADA ANGARITA",    len:34},
-      {curp:"PORC7Sin datos1Sin datos11MCHRVLSin datos7",        nombre:"MARIA CLAUDIA PORTILLO RIVERA",       len:42},
-      {curp:"PEBB71Sin datos5Sin datos1MTLRRRSin datosSin datos",nombre:"BERTHA PEREZ BARRANCO",               len:50},
-      {curp:"EICESin datos3Sin datos2Sin datos3HCSSRLA8",        nombre:"ELEAZAR LEVI ESPINOSA CORDOVA",       len:42},
-      {curp:"CAGL92Sin datos33Sin datosHCSSRDSin datos8",        nombre:"LEIDER DE JESUS CASTELLANOS GARCIA",  len:42},
-      {curp:"SETJ98Sin datos124HQRGRSSin datos6",                nombre:"JOSUE QUERIT SEGURA TORRES",          len:34},
-      {curp:"SIHM951Sin datos24HQRLRNSin datos2",                nombre:"MANUEL FRANCISCO SILVA HERNANDEZ",    len:34},
-      {curp:"PUCG89Sin datos8Sin datos3HQRCCVSin datos2",        nombre:"GEOVANI PUC COCOM",                   len:42},
-      {curp:"FOAD921119HDFLRNSin datos1",                        nombre:"DANIEL FLORES ARANZA",                len:26},
-      {curp:"VAVX96Sin datos319MQRZCCSin datos7",                nombre:"XOCHILT JAZMIN VAZQUEZ VICTORIA",     len:34},
-      {curp:"PEVP56Sin datos4Sin datos6MYNRLLSin datosSin datos",nombre:"MARIA DEL PILAR PEREZ Y VILLACIZ",    len:50},
-      {curp:"RAVH821Sin datos18HGTMLGSin datos7",                nombre:"HUGO DANIEL RAMIREZ VALENCIA",        len:34},
-      {curp:"PUCM94Sin datos127HQRGHRSin datos6",                nombre:"MARVIN ALEJANDRO PUGA CHIMAL",        len:34},
-      {curp:"CACG55Sin datos13Sin datosHDFLLSSin datos3",        nombre:"JOSE DEL CARMEN PEREZ BURELO",        len:42},
-      {curp:"PEKS971Sin datosSin datos5HQRCLRSin datos4",        nombre:"SERGIO ALEJANDRO PECH KAUIL",         len:42},
-      {curp:"VXGO84Sin datos424HVZLRSSin datos1",                nombre:"OSCAR VALDEZ GARCIA",                 len:34},
-      {curp:"ROME72Sin datos831MDFSZLSin datos9",                nombre:"ELVIRA ROSALES MEZA",                 len:34},
-      {curp:"VICE79Sin datos127MDFLMLSin datos4",                nombre:"MARIA ELENA VILLEGAS CAMACHO",        len:34},
-      {curp:"FOAB98Sin datos81Sin datosMMCLRRSin datos9",        nombre:"BERENICE FLORES ARREOLA",             len:42},
-      {curp:"CASM74Sin datos2Sin datos3HDFBNGSin datos9",        nombre:"MIGUEL ANGEL CABRERA SANTANA",        len:42},
-      {curp:"VEOL74Sin datos2Sin datos6MMCRSRSin datos3",        nombre:"LAURA VERGARA OSORNIO",               len:42},
-      {curp:"FOOL98121Sin datosHQRLRSSin datos9",                nombre:"JOSE LUIS FLORES ORTEGA",             len:34},
-      {curp:"ROOA7Sin datosSin datos32Sin datosMDFBRDSin datos7",nombre:"ADRIANA ROBLES ORTEGA",               len:50},
-      {curp:"FELBSin datos2Sin datos429HDFRNRA7",                nombre:"BRANDON EDUARDO FERRANDO LUNA",       len:34},
-      {curp:"AARC93Sin datos5Sin datos2HYNRDRSin datos9",        nombre:"CARLOS BENHUR ARANDA RODRIGUEZ",      len:42},
-      {curp:"OECV9311Sin datos6MQRJCCSin datos6",                nombre:"MARIA VICTORIA OJEDA COCOM",          len:34},
-      {curp:"MONA791Sin datos12HYNNHLSin datos1",                nombre:"ALEXANDER ADRIAN MONTANEZ NAH",       len:34},
-      {curp:"RUBTSin datos4Sin datos219MQRZLNA2",                nombre:"TANIA JANET RUIZ BOLAINA",            len:34},
-      {curp:"CUMJ93Sin datos823HQRPKSSin datosSin datos",        nombre:"JOSUE DANIEL CUPUL MUKUL",            len:42},
-      {curp:"CAHJ951Sin datos31HQRMRSSin datos3",                nombre:"JESUS IVAN CAAMAL HERNANDEZ",         len:34},
-      {curp:"RUBM97Sin datos416MOCZTRSin datos1",                nombre:"MIRIAM NOEMI RUIZ BAUTISTA",          len:34},
-      {curp:"JIGC92Sin datos2Sin datos1MDFMRRSin datosSin datos",nombre:"CRISTEL JIMENEZ GARCIA",              len:50},
-      {curp:"MODJ881128HDGRLQSin datos7",                        nombre:"JOSE JOAQUIN MORENO DELGADO",         len:26},
-      {curp:"DILD811231HTCZPNSin datosSin datos",                nombre:"DANIEL DIAZ LOPEZ",                   len:34},
-      {curp:"LOME94Sin datos8Sin datos8MVZRRLSin datos6",        nombre:"ELIZABETH LORENZO MARTINEZ",          len:42},
-      {curp:"NAMP71Sin datos331HDFVNDSin datos3",                nombre:"PEDRO RODOLFO NAVARRO MONTUFAR",      len:34},
-      {curp:"CUOA91Sin datos611MTCRSLSin datos6",                nombre:"ALEJANDRA CRUZ OSORIO",               len:34},
-      {curp:"CECYSin datos1Sin datos815MDFHNSA2",                nombre:"YESSENIA IXCHEL CHEE CANCINO",        len:34},
-      {curp:"BECI931Sin datos24HQRRTSSin datos9",                nombre:"JOSE ISRAEL BERMON CETINA",           len:34},
-      {curp:"TOBG94Sin datos3Sin datos8MVZRRRSin datos4",        nombre:"GRECIA ITZEL TORRES BAROJAS",         len:42}
-    ]
-  }
+const DIRS=[...new Set(P.map(p=>p.dir))];
+const DIR_COLORS={
+  "Dir. Transformación y Agenda Digital":"#F0997B",
+  "Dir. Planeación":"#9FE1CB",
+  "Dir. Simplificación":"#FAC775",
+  "GobDigital":"#AFA9EC",
+  "Dir. Admtva.":"#85B7EB",
+  "Coord. Simplificación":"#EF9F27",
+  "Dir. Vinculación":"#ED93B1",
+  "Dir. Jurídica":"#5DCAA5",
+  "Coord. Digital":"#F5C4B3"
 };
+const BAR_COL={"Completado":"#97C459","En tiempo":"#85B7EB","En revisión":"#EF9F27","Con retraso":"#E24B4A","Pausado":"#B4B2A9","Atrasado":"#F09595"};
+const BADGE_CLS={"Completado":"b-comp","En tiempo":"b-tiem","En revisión":"b-revi","Con retraso":"b-atra","Pausado":"b-paus","Atrasado":"b-atra"};
 
-// Abreviatura → clave DEP_DATA
-const ABREV_MAP = {
-  FPMC:"FPMC", SEGOB:"SEGOB", PPA:"PPA", IEEJA:"IEEJA", SSC:"SSC",
-  IESSOL:"IEESSOL", SEMUJERES:"SEMUJERES", ASAQROO:"ASAQROO", IQJ:"IQJ",
-  SEDE:"SEDE", SEECAT:"SEECAT", CGGS:"CGGS", DIF:"DIF", SESA:"SESA"
-};
+let expanded={}, activeDir=null, activeFilter=null, activeFilterLabel="";
+let dirChart=null, pieChart=null;
 
-const COLORS = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#84cc16','#a855f7'];
-
-function fmt(n){ return Number(n).toLocaleString('es-MX'); }
-function pct(a,b){ return b===0?0:Math.floor(a/b*100); }
-
-window.addEventListener('DOMContentLoaded',()=>{
-  // Fecha dinámica en header y footer
-  const _now = new Date();
-  const _fmtDate = _now.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'});
-  const hd = document.getElementById('header-date');
-  if(hd) hd.textContent = _fmtDate;
-  const fd = document.getElementById('footer-date');
-  if(fd) fd.textContent = 'Actualizado ' + _fmtDate;
-  buildTiles(); buildRecvGrid(); buildCharts(); buildMunGlobal();
-  buildDepGrid(MAIN_DATA); buildCurpTab();
-});
-
-// ── TILES
-function buildTiles(){
-  let tot=0,ok=0,bad=0,h=0,m=0;
-  Object.values(DEP_DATA).forEach(d=>{tot+=d.total;ok+=d.curpValidas;bad+=d.curpInvalidas;h+=d.hombres;m+=d.mujeres;});
-  document.getElementById('tile-total').textContent=fmt(tot);
-  document.getElementById('tile-curpok').textContent=fmt(ok);
-  document.getElementById('tile-curpbad').textContent=fmt(bad);
-  document.getElementById('tile-h').textContent=fmt(h);
-  document.getElementById('tile-m').textContent=fmt(m);
+function daysLeft(str){
+  if(!str)return null;
+  const[d,m,y]=str.split('/').map(Number);
+  return Math.ceil((new Date(y,m-1,d)-new Date())/(1000*60*60*24));
+}
+function fechaBadge(str){
+  if(!str)return '';
+  const dl=daysLeft(str);
+  if(dl<0)return `<span class="fecha-urg">VENCIDA: ${str}</span>`;
+  if(dl<=3)return `<span class="fecha-urg">Urgente: ${str} (${dl}d)</span>`;
+  if(dl<=7)return `<span class="fecha-warn">Próxima: ${str} (${dl}d)</span>`;
+  return `<span class="fecha-ok">${str}</span>`;
 }
 
-// ── RECV CHIPS
-function buildRecvGrid(){
-  const grid=document.getElementById('recv-grid');
-  MAIN_DATA.forEach(d=>{
-    const cls=d.recibido==='SI'?'si':d.recibido==='NO'?'no':'pend';
-    const icon=d.recibido==='SI'?'✔':d.recibido==='NO'?'✘':'⏳';
-    const chip=document.createElement('div');
-    chip.className=`recv-chip ${cls}`;
-    chip.title=`${d.inst}\n${d.padron}\nHaz clic para ver en "Por Dependencia"`;
-    chip.innerHTML=`<span class="dot"></span><strong>${d.abrev}</strong> ${icon}`;
-    chip.addEventListener('click',()=>{
-      goToDep(d.abrev);
-      document.querySelectorAll('.recv-chip').forEach(c=>c.classList.remove('active-filter'));
-      chip.classList.add('active-filter');
-    });
-    grid.appendChild(chip);
-  });
+function renderKpis(){
+  const total=P.length;
+  const comp=P.filter(p=>p.estado==="Completado").length;
+  const avg=Math.round(P.filter(p=>p.avance>0).reduce((a,b)=>a+b.avance,0)/P.filter(p=>p.avance>0).length);
+  const rev=P.filter(p=>p.estado==="En revisión").length;
+  const urg=P.filter(p=>{const dl=daysLeft(p.limite);return dl!==null&&dl<=7;}).length;
+  const paus=P.filter(p=>p.estado==="Pausado"||p.estado==="Con retraso").length;
+  document.getElementById('kpis').innerHTML=`
+    <div class="kpi ${activeFilter==='total'?'active':''}" onclick="filterKpi('total','Todos los proyectos',P)">
+      <div class="kpi-label">Total proyectos</div><div class="kpi-val">${total}</div><div class="kpi-sub">registrados</div><div class="kpi-hint">clic para ver todos</div>
+    </div>
+    <div class="kpi ${activeFilter==='comp'?'active':''}" onclick="filterKpi('comp','Proyectos completados',P.filter(p=>p.estado==='Completado'))">
+      <div class="kpi-label">Completados</div><div class="kpi-val">${comp}</div><div class="kpi-sub">de ${total}</div><div class="kpi-hint">clic para ver</div>
+    </div>
+    <div class="kpi ${activeFilter==='avg'?'active':''}" onclick="filterKpi('avg','Todos los proyectos — avance',P)">
+      <div class="kpi-label">Avance promedio</div><div class="kpi-val">${avg}%</div><div class="kpi-sub">general</div><div class="kpi-hint">clic para ver</div>
+    </div>
+    <div class="kpi ${activeFilter==='rev'?'active':''}" onclick="filterKpi('rev','Proyectos en revisión',P.filter(p=>p.estado==='En revisión'))">
+      <div class="kpi-label">En revisión</div><div class="kpi-val">${rev}</div><div class="kpi-sub">requieren atención</div><div class="kpi-hint">clic para ver</div>
+    </div>
+    <div class="kpi ${activeFilter==='urg'?'active':''}" onclick="filterKpi('urg','Fechas límite urgentes',P.filter(p=>{const dl=daysLeft(p.limite);return dl!==null&&dl<=7;}))">
+      <div class="kpi-label">Fechas urgentes</div><div class="kpi-val" style="color:${urg>0?'#FAC775':'#fff'}">${urg}</div><div class="kpi-sub">${paus} pausados/retraso</div><div class="kpi-hint">clic para ver</div>
+    </div>
+  `;
 }
 
-// ── CHARTS
-function buildCharts(){
-  const counts={SI:0,NO:0,PENDIENTE:0};
-  MAIN_DATA.forEach(d=>counts[d.recibido]=(counts[d.recibido]||0)+1);
-  new Chart(document.getElementById('chartRecibido'),{
-    type:'doughnut',
-    data:{labels:['SI','NO','PENDIENTE'],datasets:[{data:[counts.SI,counts.NO,counts.PENDIENTE],backgroundColor:['#10b981','#ef4444','#f59e0b'],borderWidth:2}]},
-    options:{plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},cutout:'60%'}
+function filterKpi(key,label,list){
+  if(activeFilter===key){clearFilter();return;}
+  activeFilter=key;activeFilterLabel=label;activeDir=null;expanded={};
+  renderKpis();showFiltered(list,label);
+}
+window.filterKpi=filterKpi;
+
+function showFiltered(list,label){
+  const idxs=list.map(p=>P.indexOf(p));
+  document.getElementById('mainView').innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <button class="back-btn" onclick="clearFilter()">&#8592; Volver</button>
+      <span class="filter-tag">${label} (${list.length})</span>
+    </div>
+    <div class="proj-list">${list.length?list.map((p,i)=>projCard(p,idxs[i])).join(''):'<div class="empty">Sin proyectos en esta categoría.</div>'}</div>
+  `;
+}
+
+function clearFilter(){activeFilter=null;activeFilterLabel="";activeDir=null;expanded={};renderKpis();renderDirView();}
+window.clearFilter=clearFilter;
+
+function renderCharts(){
+  const avgs=DIRS.map(d=>{
+    const ps=P.filter(p=>p.dir===d&&p.avance>0);
+    return ps.length?Math.round(ps.reduce((a,b)=>a+b.avance,0)/ps.length):0;
   });
-  const keys=Object.keys(DEP_DATA),vals=keys.map(k=>DEP_DATA[k].total);
-  new Chart(document.getElementById('chartBenef'),{
+  const shortDirs=DIRS.map(d=>d.replace('Dir. ','').replace('Coord. ','Coord. '));
+  const dirHex=DIRS.map(d=>DIR_COLORS[d]||'#ccc');
+
+  if(dirChart)dirChart.destroy();
+  dirChart=new Chart(document.getElementById('cDir'),{
     type:'bar',
-    data:{labels:keys,datasets:[{label:'Beneficiarios',data:vals,backgroundColor:COLORS,borderRadius:5}]},
-    options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{font:{size:10}}},x:{ticks:{font:{size:10}}}}}
-  });
-  let h=0,m=0;
-  Object.values(DEP_DATA).forEach(d=>{h+=d.hombres;m+=d.mujeres;});
-  new Chart(document.getElementById('chartGenero'),{
-    type:'pie',
-    data:{labels:[`Hombres (${fmt(h)})`,`Mujeres (${fmt(m)})`],datasets:[{data:[h,m],backgroundColor:['#3b82f6','#ec4899'],borderWidth:2}]},
-    options:{plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}
-  });
-}
-
-// ── MUN GLOBAL
-function buildMunGlobal(){
-  const agg={};
-  Object.values(DEP_DATA).forEach(d=>d.municipios.forEach(([n,c])=>agg[n]=(agg[n]||0)+c));
-  const sorted=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,12);
-  const max=sorted[0]?sorted[0][1]:1;
-  const cont=document.getElementById('bar-mun-global');
-  sorted.forEach(([n,c])=>{
-    cont.innerHTML+=`<div class="bar-item">
-      <span class="bi-name" title="${n}">${n}</span>
-      <div class="bi-track"><div class="bi-fill" style="width:${Math.round(c/max*100)}%"></div></div>
-      <span class="bi-val">${fmt(c)}</span></div>`;
-  });
-}
-
-// ── DEP GRID
-function buildDepGrid(list){
-  const grid=document.getElementById('dep-grid');
-  grid.innerHTML='';
-  list.forEach(dep=>{
-    const key=ABREV_MAP[dep.abrev];
-    const d=key?DEP_DATA[key]:null;
-    const recvCls=dep.recibido==='SI'?'si':dep.recibido==='NO'?'no':'pend';
-    const recvIcon=dep.recibido==='SI'?'✔ SI':dep.recibido==='NO'?'✘ NO':'⏳ PENDIENTE';
-    let bodyHtml='';
-    if(d){
-      const pctOk=pct(d.curpValidas,d.total);
-      bodyHtml+=`<div class="prog-tags">${d.programas.map(p=>`<span class="prog-tag">${p}</span>`).join('')}</div>`;
-      bodyHtml+=`<div class="stats-row">
-        <div class="stat-box ok"><div class="sn">${fmt(d.curpValidas)}</div><div class="sl">CURPs válidas</div></div>
-        <div class="stat-box ${d.curpInvalidas>0?'warn':'ok'}"><div class="sn">${fmt(d.curpInvalidas)}</div><div class="sl">CURPs inválidas</div></div>
-        <div class="stat-box"><div class="sn">${pctOk}%</div><div class="sl">% CURP válida</div></div>
-      </div>`;
-      const cid=`ch_${dep.abrev}`,mid=`mu_${dep.abrev}`,lid=`lo_${dep.abrev}`;
-      bodyHtml+=`<div class="charts-row">
-        <div class="chart-wrap"><h4>Género</h4><canvas id="${cid}" height="180"></canvas></div>
-        <div class="chart-wrap"><h4>Top municipios</h4><div class="bar-list" id="${mid}"></div></div>
-      </div>
-      <div class="chart-wrap" style="margin-bottom:16px;"><h4>Top localidades</h4><div class="bar-list" id="${lid}"></div></div>`;
-      if(d.invalids.length>0){
-        const tid=`tbl_${dep.abrev}`;
-        bodyHtml+=`<div class="curp-section">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button class="curp-toggle" onclick="toggleCurp('${tid}')">⚠️ Ver ${d.invalids.length} CURP${d.invalids.length>1?'s':''} inválida${d.invalids.length>1?'s':''}</button>
-            <button class="dl-btn" onclick="downloadCURPs('${key}','${dep.abrev}')">⬇ Descargar Excel</button>
-          </div>
-          <div class="curp-table-wrap" id="${tid}">
-            <table class="curp-table">
-              <thead><tr><th>#</th><th>Nombre</th><th>CURP registrada</th><th>Longitud</th><th>Problema</th></tr></thead>
-              <tbody>${d.invalids.map((r,i)=>`<tr><td>${i+1}</td><td>${r.nombre}</td><td style="font-family:monospace">${r.curp}</td><td><span class="badge-len">${r.len}</span>/18</td><td style="color:var(--red);font-size:.73rem">${r.len<18?'Faltan '+(18-r.len)+' car.':'Sobran '+(r.len-18)+' car.'}</td></tr>`).join('')}</tbody>
-            </table>
-          </div></div>`;
+    data:{labels:shortDirs,datasets:[{data:avgs,backgroundColor:dirHex,borderRadius:4,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      onClick:(e,els)=>{if(els.length)openDirByName(DIRS[els[0].index]);},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+'%'},bodyFont:{family:'Montserrat'},titleFont:{family:'Montserrat'}}},
+      scales:{
+        x:{max:100,ticks:{color:'rgba(255,255,255,0.5)',font:{size:10,family:'Montserrat'},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.07)'},border:{display:false}},
+        y:{ticks:{color:'rgba(255,255,255,0.75)',font:{size:9,family:'Montserrat'}},grid:{display:false},border:{display:false}}
       }
-    } else {
-      bodyHtml=`<div style="color:#9ca3af;font-size:.85rem;padding:10px 0;">ℹ️ No se encontró archivo de padrón para esta dependencia.</div>
-        <div style="font-size:.82rem;color:#6b7280;margin-top:5px;">Padrón esperado: <strong>${dep.padron}</strong></div>`;
     }
-    const card=document.createElement('div');
-    card.className='dep-card';
-    card.dataset.abrev=dep.abrev;
-    card.dataset.recibido=dep.recibido;
-    card.innerHTML=`
-      <div class="dep-header">
-        <div><div class="abbr">${dep.abrev}</div><div class="name">${dep.inst}</div></div>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <span class="recv-chip ${recvCls}" style="font-size:.75rem;">${recvIcon}</span>
-          ${d?`<div class="total-badge"><div class="n">${fmt(d.total)}</div><div class="l">beneficiarios</div></div>`:''}
-        </div>
-      </div>
-      <div class="dep-body">${bodyHtml}</div>`;
-    grid.appendChild(card);
-    if(d){
-      requestAnimationFrame(()=>{
-        const ctx=document.getElementById(`ch_${dep.abrev}`);
-        if(ctx) new Chart(ctx,{type:'doughnut',
-          data:{labels:[`Hombres (${fmt(d.hombres)})`,`Mujeres (${fmt(d.mujeres)})`],
-          datasets:[{data:[d.hombres,d.mujeres],backgroundColor:['#3b82f6','#ec4899'],borderWidth:2}]},
-          options:{plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},cutout:'50%'}
-        });
-        const mm=d.municipios[0]?d.municipios[0][1]:1,mEl=document.getElementById(`mu_${dep.abrev}`);
-        if(mEl) d.municipios.forEach(([n,c])=>mEl.innerHTML+=`<div class="bar-item">
-          <span class="bi-name" title="${n}">${n}</span>
-          <div class="bi-track"><div class="bi-fill" style="width:${Math.round(c/mm*100)}%"></div></div>
-          <span class="bi-val">${fmt(c)}</span></div>`);
-        const lm=d.localidades[0]?d.localidades[0][1]:1,lEl=document.getElementById(`lo_${dep.abrev}`);
-        if(lEl) d.localidades.forEach(([n,c])=>lEl.innerHTML+=`<div class="bar-item">
-          <span class="bi-name" title="${n}">${n}</span>
-          <div class="bi-track"><div class="bi-fill green" style="width:${Math.round(c/lm*100)}%"></div></div>
-          <span class="bi-val">${fmt(c)}</span></div>`);
-      });
+  });
+
+  const ec={};P.forEach(p=>{ec[p.estado]=(ec[p.estado]||0)+1;});
+  const ests=Object.keys(ec),cnts=ests.map(e=>ec[e]),pcols=ests.map(e=>BAR_COL[e]||'#aaa');
+
+  document.getElementById('pieLeg').innerHTML=ests.map((e,i)=>
+    `<span class="leg ${activeFilter==='estado_'+e?'active':''}" onclick="filterByEstado('${e}')">
+      <span class="leg-dot" style="background:${pcols[i]}"></span>${e} (${cnts[i]})
+    </span>`
+  ).join('');
+
+  if(pieChart)pieChart.destroy();
+  pieChart=new Chart(document.getElementById('cPie'),{
+    type:'doughnut',
+    data:{labels:ests,datasets:[{data:cnts,backgroundColor:pcols,borderWidth:2,borderColor:'#6B1531'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      onClick:(e,els)=>{if(els.length)filterByEstado(ests[els[0].index]);},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+' proyectos'},bodyFont:{family:'Montserrat'},titleFont:{family:'Montserrat'}}}
     }
   });
 }
 
-// ── CURP TAB
-function buildCurpTab(){
-  const tbody=document.getElementById('curp-summary-tbody');
-  Object.entries(DEP_DATA).forEach(([key,d])=>{
-    const p=pct(d.curpValidas,d.total);
-    tbody.innerHTML+=`<tr>
-      <td style="padding:10px 16px;font-weight:700;">${key}</td>
-      <td style="padding:10px 16px;text-align:right;">${fmt(d.total)}</td>
-      <td style="padding:10px 16px;text-align:right;color:var(--green);font-weight:700;">${fmt(d.curpValidas)}</td>
-      <td style="padding:10px 16px;text-align:right;color:${d.curpInvalidas>0?'var(--red)':'var(--green)'};font-weight:700;">${fmt(d.curpInvalidas)}</td>
-      <td style="padding:10px 16px;">
-        <div style="background:#e5e7eb;border-radius:999px;height:12px;overflow:hidden;min-width:120px;">
-          <div style="background:#10b981;height:100%;width:${p}%;border-radius:999px;"></div>
-        </div>
-        <span style="font-size:.75rem;color:#6b7280;">${p}% válidas</span>
-      </td></tr>`;
-  });
-  const cont=document.getElementById('curp-invalids-all');
-  Object.entries(DEP_DATA).forEach(([key,d])=>{
-    if(!d.invalids.length) return;
-    const div=document.createElement('div');
-    div.style.marginBottom='22px';
-    div.innerHTML=`
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-        <h3 style="font-size:.95rem;font-weight:700;color:var(--red);">⚠️ ${key} — ${d.invalids.length} CURP${d.invalids.length>1?'s':''} inválida${d.invalids.length>1?'s':''}</h3>
-        <button class="dl-btn" onclick="downloadCURPs('${key}','${key}')">⬇ Descargar Excel</button>
+function filterByEstado(estado){
+  const key='estado_'+estado;
+  if(activeFilter===key){clearFilter();return;}
+  activeFilter=key;activeFilterLabel='Estado: '+estado;activeDir=null;expanded={};
+  renderKpis();renderCharts();
+  showFiltered(P.filter(p=>p.estado===estado),'Estado: '+estado);
+}
+window.filterByEstado=filterByEstado;
+
+function openDirByName(dir){
+  activeFilter=null;activeDir=dir;expanded={};
+  renderKpis();renderProjView(dir);
+}
+window.openDirByName=openDirByName;
+
+function dirAvg(dir){
+  const ps=P.filter(p=>p.dir===dir&&p.avance>0);
+  return ps.length?Math.round(ps.reduce((a,b)=>a+b.avance,0)/ps.length):0;
+}
+
+function projCard(p,i){
+  const col=BAR_COL[p.estado]||'#ccc';
+  const isOpen=expanded[i];
+  const fechaStr=fechaBadge(p.limite);
+  const pct=p.avance>0?p.avance+'%':'—';
+  return `<div class="proj-card">
+    <div class="proj-bar-top" style="background:${col};width:${p.avance}%;"></div>
+    <div class="proj-header" onclick="toggle(${i})">
+      <span class="proj-name">${p.nombre}</span>
+      <div class="proj-right">
+        ${fechaStr}
+        <span class="badge ${BADGE_CLS[p.estado]||''}">${p.estado}</span>
+        <span class="proj-pct">${pct}</span>
+        <span class="arrow ${isOpen?'open':''}">&#9654;</span>
       </div>
-      <div style="overflow-x:auto;">
-        <table class="curp-table" style="background:#fff;border-radius:8px;overflow:hidden;box-shadow:var(--shadow);">
-          <thead><tr><th>#</th><th>Nombre completo</th><th>CURP registrada</th><th>Longitud</th><th>Problema</th></tr></thead>
-          <tbody>${d.invalids.map((r,i)=>`<tr>
-            <td>${i+1}</td><td>${r.nombre}</td>
-            <td style="font-family:monospace;font-size:.85rem;">${r.curp}</td>
-            <td><span class="badge-len">${r.len}</span> / 18</td>
-            <td style="color:var(--red);font-size:.78rem;">${r.len<18?'Faltan '+(18-r.len)+' caracteres':'Sobran '+(r.len-18)+' caracteres'}</td>
-          </tr>`).join('')}</tbody>
-        </table>
+    </div>
+    ${isOpen?`<div class="proj-detail">
+      <div class="detail-row"><div class="detail-label">Descripción</div><div class="detail-text">${p.desc}</div></div>
+      <div class="detail-row"><div class="detail-label">Comentarios y seguimiento</div><div class="detail-text">${p.comentario}</div></div>
+      <div class="detail-grid">
+        <div><div class="detail-label">Director responsable</div><div class="detail-text" style="color:#F5C4B3;font-weight:600;">${p.director}</div></div>
+        <div><div class="detail-label">Dirección</div><div class="detail-text" style="color:${DIR_COLORS[p.dir]||'#fff'};">${p.dir}</div></div>
+        ${p.limite?`<div style="grid-column:1/-1"><div class="detail-label">Fecha límite</div><div class="detail-text">${fechaBadge(p.limite)}</div></div>`:''}
+      </div>
+    </div>`:''}
+  </div>`;
+}
+
+function toggle(i){expanded[i]=!expanded[i];renderMain();}
+window.toggle=toggle;
+
+function renderDirView(){
+  document.getElementById('mainView').innerHTML=`
+    <div class="section-hd"><hr><span>Proyectos por dirección</span><hr></div>
+    <div class="dir-grid">${DIRS.map(d=>{
+      const ps=P.filter(p=>p.dir===d),avg=dirAvg(d),col=DIR_COLORS[d]||'#ccc';
+      const urg=ps.filter(p=>{const dl=daysLeft(p.limite);return dl!==null&&dl<=7;}).length;
+      return `<div class="dir-card ${activeDir===d?'active':''}" onclick="openDirByName('${d}')">
+        <div class="dir-name">${d}</div>
+        <div class="dir-meta">
+          <span class="dir-count">${ps.length} proyecto${ps.length>1?'s':''}${urg>0?` · <span style="color:#FAC775;">${urg} urgente${urg>1?'s':''}</span>`:''}</span>
+          <span class="dir-avg">${avg}%</span>
+        </div>
+        <div class="prog-bg"><div class="prog-fill" style="width:${avg}%;background:${col};"></div></div>
       </div>`;
-    cont.appendChild(div);
-  });
+    }).join('')}</div>
+  `;
 }
 
-// ── FILTERS & NAVIGATION
-function filterDeps(){
-  const q=document.getElementById('dep-search').value.toLowerCase();
-  const r=document.getElementById('dep-recibido').value;
-  buildDepGrid(MAIN_DATA.filter(d=>{
-    const mq=!q||d.abrev.toLowerCase().includes(q)||d.inst.toLowerCase().includes(q);
-    const mr=!r||d.recibido===r;
-    return mq&&mr;
-  }));
+function renderProjView(dir){
+  const ps=P.filter(p=>p.dir===dir);
+  const idxs=ps.map(p=>P.indexOf(p));
+  const col=DIR_COLORS[dir]||'#fff';
+  document.getElementById('mainView').innerHTML=`
+    <button class="back-btn" onclick="goBack()">&#8592; Volver a direcciones</button>
+    <div class="section-hd"><hr><span style="color:${col};">${dir}</span><hr></div>
+    <div class="proj-list">${ps.map((p,j)=>projCard(p,idxs[j])).join('')}</div>
+  `;
 }
-function resetFilter(){
-  document.getElementById('dep-search').value='';
-  document.getElementById('dep-recibido').value='';
-  buildDepGrid(MAIN_DATA);
+
+function goBack(){activeDir=null;activeFilter=null;expanded={};renderKpis();renderDirView();}
+window.goBack=goBack;
+
+function renderMain(){
+  if(activeFilter){
+    let list;
+    if(activeFilter==='total'||activeFilter==='avg')list=P;
+    else if(activeFilter==='comp')list=P.filter(p=>p.estado==="Completado");
+    else if(activeFilter==='rev')list=P.filter(p=>p.estado==="En revisión");
+    else if(activeFilter==='urg')list=P.filter(p=>{const dl=daysLeft(p.limite);return dl!==null&&dl<=7;});
+    else if(activeFilter.startsWith('estado_'))list=P.filter(p=>p.estado===activeFilter.replace('estado_',''));
+    else list=P;
+    showFiltered(list,activeFilterLabel);
+  } else if(activeDir){
+    renderProjView(activeDir);
+  } else {
+    renderDirView();
+  }
 }
-function goToDep(abrev){
-  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-  document.getElementById('tab-dependencias').classList.add('active');
-  document.querySelectorAll('.tab-btn')[1].classList.add('active');
-  document.getElementById('dep-search').value=abrev;
-  document.getElementById('dep-recibido').value='';
-  filterDeps();
-}
-function applyStatusFilter(status,btn){
-  document.querySelectorAll('.sf-btn').forEach(b=>b.classList.remove('sf-active'));
-  if(btn) btn.classList.add('sf-active');
-  document.querySelectorAll('.recv-chip').forEach(c=>c.classList.remove('active-filter'));
-  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-  document.getElementById('tab-dependencias').classList.add('active');
-  document.querySelectorAll('.tab-btn')[1].classList.add('active');
-  document.getElementById('dep-search').value='';
-  document.getElementById('dep-recibido').value=status;
-  filterDeps();
-  document.getElementById('tab-dependencias').scrollIntoView({behavior:'smooth',block:'start'});
-}
-function toggleCurp(id){ document.getElementById(id).classList.toggle('open'); }
-function switchTab(name,btn){
-  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-  document.getElementById(`tab-${name}`).classList.add('active');
-  if(btn) btn.classList.add('active');
-}
-function downloadCURPs(depKey,depLabel){
-  const d=DEP_DATA[depKey];
-  if(!d||!d.invalids.length) return;
-  const rows=[['#','Nombre completo','CURP registrada','Longitud','Problema']];
-  d.invalids.forEach((r,i)=>rows.push([i+1,r.nombre,r.curp,r.len,r.len<18?`Faltan ${18-r.len} caracteres`:`Sobran ${r.len-18} caracteres`]));
-  const ws=XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols']=[{wch:4},{wch:36},{wch:22},{wch:10},{wch:28}];
-  const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,`CURPs_${depLabel}`);
-  XLSX.writeFile(wb,`CURPs_invalidas_${depLabel}.xlsx`);
-}
+
+renderKpis();
+renderCharts();
+renderDirView();
 </script>
-</body>
-</html>
