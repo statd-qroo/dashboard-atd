@@ -1,315 +1,478 @@
-
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seguimiento de Proyectos — ATD</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Montserrat',sans-serif;font-size:12px;}
 .wrap{background:#6B1531;min-height:100vh;padding:20px;}
-.topbar{margin-bottom:18px;}
-.topbar h1{font-size:16px;font-weight:600;color:#fff;letter-spacing:0.03em;}
-.topbar p{font-size:11px;color:rgba(255,255,255,0.6);margin-top:2px;}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:18px;}
-.kpi{background:rgba(255,255,255,0.1);border-radius:10px;padding:12px 14px;cursor:pointer;border:1.5px solid transparent;transition:background 0.15s,border-color 0.15s;}
+
+/* TOPBAR */
+.topbar{margin-bottom:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.topbar-left h1{font-size:16px;font-weight:600;color:#fff;letter-spacing:0.03em;}
+.topbar-left p{font-size:11px;color:rgba(255,255,255,0.6);margin-top:2px;}
+.last-update{font-size:10px;color:rgba(255,255,255,0.35);margin-top:2px;}
+.topbar-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+.auto-row{display:flex;align-items:center;gap:8px;}
+.auto-label{font-size:10px;color:rgba(255,255,255,0.45);}
+.toggle-wrap{position:relative;width:32px;height:18px;cursor:pointer;}
+.toggle-wrap input{opacity:0;width:0;height:0;position:absolute;}
+.toggle-track{position:absolute;inset:0;background:rgba(255,255,255,0.2);border-radius:18px;transition:background 0.2s;}
+.toggle-wrap input:checked + .toggle-track{background:#C41472;}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:12px;height:12px;background:#fff;border-radius:50%;transition:transform 0.2s;}
+.toggle-wrap input:checked ~ .toggle-thumb{transform:translateX(14px);}
+.topbar-btns{display:flex;gap:6px;}
+.icon-btn{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.1);border:none;border-radius:6px;padding:5px 12px;cursor:pointer;white-space:nowrap;transition:background 0.15s;}
+.icon-btn:hover{background:rgba(255,255,255,0.18);color:#fff;}
+.icon-btn.spinning svg{animation:spin 1s linear infinite;}
+.icon-btn.accent{background:rgba(196,20,114,0.3);border:1px solid rgba(196,20,114,0.5);color:#F5C4B3;}
+.icon-btn.accent:hover{background:rgba(196,20,114,0.5);}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px;}
+.kpi{background:rgba(255,255,255,0.1);border-radius:10px;padding:14px 16px;cursor:pointer;border:1.5px solid transparent;transition:background 0.15s,border-color 0.15s;}
 .kpi:hover{background:rgba(255,255,255,0.17);border-color:rgba(255,255,255,0.3);}
 .kpi.active{background:rgba(255,255,255,0.2);border-color:#F5C4B3;}
-.kpi-label{font-size:10px;color:rgba(255,255,255,0.6);margin-bottom:4px;}
-.kpi-val{font-size:22px;font-weight:600;color:#fff;}
+.kpi-label{font-size:11px;color:rgba(255,255,255,0.6);margin-bottom:4px;}
+.kpi-val{font-size:24px;font-weight:600;color:#fff;}
 .kpi-sub{font-size:10px;color:rgba(255,255,255,0.45);margin-top:2px;}
-.kpi-hint{font-size:10px;color:rgba(255,255,255,0.3);margin-top:3px;}
+.kpi-hint{font-size:10px;color:rgba(255,255,255,0.35);margin-top:4px;}
+
+/* CHARTS */
 .charts-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
 .chart-box{background:rgba(255,255,255,0.08);border-radius:10px;padding:14px;}
 .chart-box h3{font-size:11px;font-weight:600;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;}
-.legend-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
-.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,0.7);cursor:pointer;padding:3px 7px;border-radius:6px;border:1px solid transparent;transition:background 0.15s;}
+.legend-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,0.7);cursor:pointer;padding:3px 6px;border-radius:6px;border:1px solid transparent;transition:background 0.15s;}
 .leg:hover{background:rgba(255,255,255,0.12);}
 .leg.active{background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.3);}
 .leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+
+/* SECTION */
 .section-hd{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
 .section-hd span{font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.07em;white-space:nowrap;}
 .section-hd hr{flex:1;border:none;border-top:0.5px solid rgba(255,255,255,0.15);}
-.dir-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px;}
-.dir-card{background:rgba(255,255,255,0.1);border-radius:10px;padding:13px 15px;cursor:pointer;border:1.5px solid transparent;transition:background 0.15s,border-color 0.15s;}
+.filter-tag{font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.8);background:rgba(255,255,255,0.12);}
+
+/* DIR CARDS */
+.dir-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px;}
+.dir-card{background:rgba(255,255,255,0.1);border-radius:10px;padding:14px 16px;cursor:pointer;border:1.5px solid transparent;transition:background 0.15s,border-color 0.15s;}
 .dir-card:hover{background:rgba(255,255,255,0.16);border-color:rgba(255,255,255,0.3);}
 .dir-card.active{background:rgba(255,255,255,0.18);border-color:#F5C4B3;}
-.dir-name{font-size:11px;font-weight:600;color:#fff;margin-bottom:6px;line-height:1.4;}
-.dir-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+.dir-name{font-size:12px;font-weight:600;color:#fff;margin-bottom:6px;line-height:1.4;}
+.dir-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
 .dir-count{font-size:10px;color:rgba(255,255,255,0.55);}
 .dir-avg{font-size:12px;font-weight:600;color:#F5C4B3;}
 .prog-bg{height:4px;background:rgba(255,255,255,0.15);border-radius:10px;overflow:hidden;}
 .prog-fill{height:4px;border-radius:10px;}
+
+/* PROJ CARDS */
 .back-btn{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.1);border:none;border-radius:6px;padding:5px 12px;cursor:pointer;margin-bottom:12px;}
 .back-btn:hover{background:rgba(255,255,255,0.18);color:#fff;}
 .proj-list{display:flex;flex-direction:column;gap:8px;}
-.proj-card{background:rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;border:0.5px solid rgba(255,255,255,0.12);}
-.proj-header{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;cursor:pointer;gap:8px;}
+.proj-card{background:rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;border:0.5px solid rgba(255,255,255,0.12);transition:opacity 0.3s;}
+.proj-card.completed-local{opacity:0.55;border-color:rgba(150,196,89,0.3);}
+.proj-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;gap:8px;}
 .proj-header:hover{background:rgba(255,255,255,0.06);}
 .proj-name{font-size:12px;font-weight:600;color:#fff;flex:1;line-height:1.4;}
-.proj-right{display:flex;align-items:center;gap:7px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+.proj-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
 .badge{font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap;}
 .b-comp{background:#C0DD97;color:#27500A;}
 .b-tiem{background:#B5D4F4;color:#0C447C;}
 .b-revi{background:#FAC775;color:#633806;}
 .b-atra{background:#F7C1C1;color:#791F1F;}
-.b-paus{background:#D3D1C7;color:#444441;}
-.proj-pct{font-size:11px;font-weight:600;color:#F5C4B3;min-width:30px;text-align:right;}
+.proj-pct{font-size:11px;font-weight:600;color:#F5C4B3;}
 .proj-bar-top{height:2px;width:100%;}
 .proj-detail{padding:12px 14px;border-top:0.5px solid rgba(255,255,255,0.1);}
-.detail-label{font-size:10px;font-weight:600;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px;}
+.detail-label{font-size:10px;font-weight:600;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px;}
 .detail-text{font-size:12px;color:rgba(255,255,255,0.8);line-height:1.6;}
 .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
 .detail-row{margin-bottom:10px;}
-.arrow{font-size:10px;color:rgba(255,255,255,0.4);transition:transform 0.2s;flex-shrink:0;}
+.arrow{font-size:10px;color:rgba(255,255,255,0.4);transition:transform 0.2s;}
 .arrow.open{transform:rotate(90deg);}
-.fecha-ok{font-size:10px;color:rgba(255,255,255,0.4);}
+.fecha-ok{font-size:10px;color:rgba(255,255,255,0.45);}
 .fecha-warn{font-size:10px;font-weight:600;color:#FAC775;background:rgba(250,199,117,0.15);padding:1px 6px;border-radius:4px;}
 .fecha-urg{font-size:10px;font-weight:600;color:#F7C1C1;background:rgba(247,193,193,0.2);padding:1px 6px;border-radius:4px;animation:pulse 1.5s infinite;}
-@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.55;}}
-.filter-tag{font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.8);background:rgba(255,255,255,0.12);}
-.empty{font-size:12px;color:rgba(255,255,255,0.4);padding:20px;text-align:center;}
-</style>
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.6;}}
 
+/* CHECK DE COMPLETADO */
+.check-wrap{display:flex;align-items:center;cursor:pointer;padding:2px;}
+.check-wrap input{display:none;}
+.check-box{width:16px;height:16px;border-radius:4px;border:1.5px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0;}
+.check-wrap:hover .check-box{border-color:rgba(150,196,89,0.7);background:rgba(150,196,89,0.1);}
+.check-wrap input:checked + .check-box{background:#97C459;border-color:#97C459;}
+.check-wrap input:checked + .check-box::after{content:'✓';font-size:10px;color:#27500A;font-weight:700;line-height:1;}
+
+/* REPOSITORIO COMPLETADOS */
+.repo-panel{background:rgba(150,196,89,0.08);border:1px solid rgba(150,196,89,0.2);border-radius:10px;padding:16px;margin-bottom:18px;}
+.repo-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.repo-title{font-size:12px;font-weight:600;color:#C0DD97;display:flex;align-items:center;gap:6px;}
+.repo-count{font-size:10px;background:rgba(150,196,89,0.2);color:#C0DD97;padding:2px 8px;border-radius:10px;}
+.repo-clear{font-size:10px;color:rgba(247,193,193,0.6);background:none;border:none;cursor:pointer;padding:3px 8px;border-radius:4px;}
+.repo-clear:hover{color:#F7C1C1;background:rgba(247,193,193,0.1);}
+.repo-item{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(150,196,89,0.06);border-radius:6px;margin-bottom:6px;gap:8px;}
+.repo-item:last-child{margin-bottom:0;}
+.repo-item-name{font-size:11px;color:rgba(255,255,255,0.75);flex:1;line-height:1.4;}
+.repo-item-meta{font-size:10px;color:rgba(150,196,89,0.6);white-space:nowrap;}
+.repo-item-dir{font-size:10px;color:rgba(255,255,255,0.35);white-space:nowrap;}
+.repo-undo{font-size:10px;color:rgba(255,255,255,0.3);background:none;border:none;cursor:pointer;padding:2px 6px;border-radius:4px;}
+.repo-undo:hover{color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.1);}
+
+/* LOADING / ERROR */
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;gap:14px;}
+.loading-spinner{width:32px;height:32px;border:3px solid rgba(255,255,255,0.15);border-top-color:#F5C4B3;border-radius:50%;animation:spin 0.8s linear infinite;}
+.loading-txt{font-size:12px;color:rgba(255,255,255,0.5);}
+.error-box{background:rgba(247,193,193,0.15);border:1px solid rgba(247,193,193,0.3);border-radius:10px;padding:20px;text-align:center;color:#F7C1C1;line-height:1.7;}
+.error-box strong{display:block;font-size:13px;margin-bottom:6px;}
+.error-box code{font-size:10px;color:rgba(247,193,193,0.7);word-break:break-all;}
+.empty{font-size:12px;color:rgba(255,255,255,0.4);padding:20px;text-align:center;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:#27500A;color:#C0DD97;font-size:11px;font-weight:500;padding:8px 18px;border-radius:20px;opacity:0;transition:all 0.3s;z-index:999;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
 <div class="wrap">
+
+  <!-- TOPBAR -->
   <div class="topbar">
-    <h1>Seguimiento de Proyectos — ATD</h1>
-    <p>Abril 2026 · Secretaría Técnica</p>
-  </div>
-  <div class="kpis" id="kpis"></div>
-  <div class="charts-row">
-    <div class="chart-box">
-      <h3>Avance por dirección</h3>
-      <div style="position:relative;height:220px;"><canvas id="cDir"></canvas></div>
+    <div class="topbar-left">
+      <h1>Seguimiento de Proyectos — ATD</h1>
+      <p id="subTitle">Cargando datos…</p>
+      <p class="last-update" id="lastUpdate"></p>
     </div>
-    <div class="chart-box">
-      <h3>Estado de proyectos</h3>
-      <div class="legend-row" id="pieLeg"></div>
-      <div style="position:relative;height:150px;"><canvas id="cPie"></canvas></div>
+    <div class="topbar-right">
+      <div class="auto-row">
+        <span class="auto-label" id="autoLabel">Auto-actualización: OFF</span>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="autoToggle" onchange="toggleAuto()">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+      <div class="topbar-btns">
+        <button class="icon-btn accent" onclick="showRepo()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Completados (<span id="repoCount">0</span>)
+        </button>
+        <button class="icon-btn" id="reloadBtn" onclick="loadData()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+          Actualizar
+        </button>
+      </div>
     </div>
   </div>
-  <div id="mainView"></div>
+
+  <div id="appContent">
+    <div class="loading">
+      <div class="loading-spinner"></div>
+      <div class="loading-txt">Conectando con Google Sheets…</div>
+    </div>
+  </div>
 </div>
+
+<div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
-const P=[
-  {nombre:"Integración de la Agenda Digital",dir:"Dir. Transformación y Agenda Digital",estado:"En revisión",avance:35,limite:"31/7/2026",director:"Dulce Hernández",desc:"La Agenda Digital es el instrumento de política pública que establece y articula los proyectos, estrategias y acciones prioritarias que los Sujetos Obligados llevarán a cabo para modernizar la gestión pública, fortalecer la interoperabilidad institucional y mejorar los servicios a la ciudadanía.",comentario:"Se trabaja en la agenda preliminar, en proceso de revisión. Por el momento no se requiere intervención del Director General."},
-  {nombre:"Informe de Gobierno",dir:"Dir. Planeación",estado:"En tiempo",avance:50,limite:"",director:"Andrés Hernández",desc:"Tercer corte del Cuarto Informe de Gobierno.",comentario:"Se tiene recabada la información por parte de las áreas. Se está revisando la información reportada. Se actualiza la estructura del Sistema derivado de la fusión CEMER-IQIT."},
-  {nombre:"Seguimiento Programático",dir:"Dir. Planeación",estado:"En revisión",avance:90,limite:"",director:"Andrés Hernández",desc:"Remisión de seguimiento programático del 1er Trimestre a la SEFIPLAN.",comentario:"Se emitió una observación por parte de la Dirección de Planeación. En espera de su atención para remitir el paquete completo a SEFIPLAN."},
-  {nombre:"Bullets La Voz del Pueblo",dir:"Dir. Planeación",estado:"En revisión",avance:90,limite:"",director:"Andrés Hernández",desc:"Integración de bullets La Voz del Pueblo.",comentario:"Se integró el documento correspondiente a la instalación de servicio de telefonía móvil en la zona gris Carrillo-Tulum. Se remitirá al enlace de la OG."},
-  {nombre:"Catálogo Estatal de Trámites y Servicios",dir:"Dir. Simplificación",estado:"En revisión",avance:25,limite:"",director:"Judith Cornelio",desc:"Inscripción de trámites y servicios.",comentario:"Se está trabajando con SEMA."},
-  {nombre:"Plataforma de Audiencias Públicas — Funcionalidades",dir:"GobDigital",estado:"En tiempo",avance:40,limite:"14/4/2026",director:"Geovanny Basto",desc:"Mejoras de funcionalidades para uso en la Audiencia de Isla Mujeres: Dashboard, Catálogo de Trámites, Migración de Solicitudes, Adjuntos, Búsquedas y Listados.",comentario:"Se está avanzando en las funcionalidades solicitadas."},
-  {nombre:"Plataforma de Audiencias Públicas — Capacitación",dir:"GobDigital",estado:"En tiempo",avance:10,limite:"10/4/2026",director:"Geovanny Basto",desc:"Preparación técnica (Presentación, Demo, Usuarios) para Capacitación.",comentario:"Documentar la presentación, generación de usuarios, instalación de servidor y el demo para capacitación."},
-  {nombre:"Plataforma de Gestión Social",dir:"GobDigital",estado:"Completado",avance:100,limite:"6/4/2026",director:"Geovanny Basto",desc:"Documentación y envío de propuesta de 3 mejoras a la funcionalidad actual.",comentario:"Propuestas de mejoras a la Plataforma de Gestión Social entregadas."},
-  {nombre:"Encuesta Construcción de Paz",dir:"GobDigital",estado:"En tiempo",avance:10,limite:"18/4/2026",director:"Geovanny Basto",desc:"Mejoras y adecuaciones del sistema.",comentario:"Realizar las adecuaciones solicitadas en la reunión con la Secretaría de Gobierno."},
-  {nombre:"Directorio de la SP",dir:"GobDigital",estado:"En tiempo",avance:40,limite:"18/4/2026",director:"Geovanny Basto",desc:"Avanzar en las funcionalidades solicitadas para una próxima presentación: importación de contactos y adecuaciones en el reporteador.",comentario:"Se avanza con adecuaciones solicitadas en reunión con el equipo de la SP."},
-  {nombre:"Soporte de Plataformas",dir:"GobDigital",estado:"En tiempo",avance:30,limite:"",director:"Geovanny Basto",desc:"Soporte a plataformas implementadas y en uso constante: Sistema de Informe de Gobierno (SIG), SUAPQROO.",comentario:"Realizar el soporte, mantenimiento y adecuaciones de mejora a plataformas implementadas."},
-  {nombre:"Comité de Adquisiciones",dir:"Dir. Admtva.",estado:"Completado",avance:100,limite:"",director:"Jorge Uc",desc:"Instalación de comité de adquisiciones y firma de acta de primera sesión.",comentario:"Completado."},
-  {nombre:"Actualización Organigrama",dir:"Dir. Admtva.",estado:"En revisión",avance:50,limite:"",director:"Jorge Uc",desc:"Actualización del organigrama, se encuentra en revisión del área de presupuesto de la SEFIPLAN.",comentario:"En proceso de revisión."},
-  {nombre:"Excelencia en el Servicio",dir:"Dir. Admtva.",estado:"En tiempo",avance:60,limite:"",director:"Jorge Uc",desc:"Se actualizan los puntos a cumplir y se cotizan las señaléticas.",comentario:"En proceso de cotización y actualización de puntos."},
-  {nombre:"Junta de Gobierno",dir:"Dir. Admtva.",estado:"En tiempo",avance:10,limite:"13/4/2026",director:"Jorge Uc",desc:"Trabajando sobre los puntos que corresponden a la dirección administrativa para la Junta de Gobierno.",comentario:"Incluye: Informe Trimestral de Actividades, Informe Financiero y Presupuestal, avance de adquisiciones e infraestructura, regularización de bienes muebles e inmuebles."},
-  {nombre:"Transferencia de Bienes",dir:"Dir. Admtva.",estado:"En revisión",avance:60,limite:"",director:"Jorge Uc",desc:"Regularización de la transferencia de bienes muebles de la Oficialía Mayor a la ATD.",comentario:"Se tuvo acercamiento con la subdirección de bienes de la OM. Se realizará un acta de entrega-recepción con fecha retroactiva. Los bienes ya están identificados."},
-  {nombre:"Solicitud Espacio Zona Norte",dir:"Dir. Admtva.",estado:"En tiempo",avance:80,limite:"13/4/2026",director:"Jorge Uc",desc:"Solicitud de un espacio para el personal de la Zona Norte.",comentario:"Oficio de solicitud realizado. Fecha de entrega del espacio: 13 de abril. Visita programada para recepción de bienes y firma de acta."},
-  {nombre:"Trámites Digitales — Mejora Regulatoria",dir:"Coord. Simplificación",estado:"En tiempo",avance:78,limite:"",director:"Mario Luévano",desc:"Digitalización de 41 trámites y servicios con la empresa SCS, divididos en 3 fases.",comentario:"Cronograma de agenda para la segunda fase de mapeo de trámites en proceso."},
-  {nombre:"Capacitación — Sistema de Audiencias Públicas",dir:"Dir. Vinculación",estado:"En tiempo",avance:40,limite:"10/4/2026",director:"Karla Suárez",desc:"Coordinación logística para la capacitación del Sistema de Registro de Audiencias Públicas.",comentario:"En proceso: determinación presencial/virtual, convocatoria, formulario de registro, enlace virtual, oficio de espacio físico."},
-  {nombre:"Diagnóstico de Necesidades de Capacitación",dir:"Dir. Vinculación",estado:"Pausado",avance:10,limite:"",director:"Karla Suárez",desc:"Identificar necesidades de capacitación de las personas servidoras públicas de la ATD y de la APE.",comentario:"Se plantearon estrategias: diagnóstico interno, coordinación con Dir. Gral. del Servicio Profesional de Carrera, calendario de capacitaciones 2026 y sistema de constancias."},
-  {nombre:"Directorio Único ATD",dir:"Dir. Vinculación",estado:"En tiempo",avance:60,limite:"",director:"Karla Suárez",desc:"Coadyuvar en la integración del Directorio Único de la ATD en coordinación con ST.",comentario:"Se solicitó a GobDigital ajustes a la plataforma. Se canalizó información con ajustes al ST. Pendiente: identificar contactos vigentes."},
-  {nombre:"Programa Quintanarroense de Cultura Institucional",dir:"Dir. Vinculación",estado:"Con retraso",avance:30,limite:"",director:"Karla Suárez",desc:"Vinculación con la Secretaría de las Mujeres en temas transversales de prevención de violencias.",comentario:"Pendiente: actualizar acta del Comité de Igualdad de Género, integrar expediente, convocar segunda sesión ordinaria. Cargar evidencias ÚNETE (marzo). Habilitar buzones de quejas. Preparar actividades 25N."},
-  {nombre:"3x Mi Salud",dir:"Dir. Vinculación",estado:"Pausado",avance:0,limite:"",director:"Karla Suárez",desc:"Iniciativa del Gobierno para combatir obesidad y sobrepeso: sin bebidas azucaradas, sin comida chatarra, actividad física diaria (10,000 pasos).",comentario:"Pendiente: oficio de designación para SSA-SESA, oficio exhorto interior ATD, revisión documental, calendario de actividades, reunión informativa al personal, reportes y difusión."},
-  {nombre:"Sistema de Gestión Social",dir:"Dir. Vinculación",estado:"En revisión",avance:50,limite:"10/4/2026",director:"Karla Suárez",desc:"Seguimiento a atenciones ciudadanas admitidas en la ATD en coordinación con la oficina de la gobernadora y el ST.",comentario:"Actualización semanal de seguimiento de solicitudes ciudadanas. Solicitud de actualización de nombre de usuario pendiente."},
-  {nombre:"Servicio Social",dir:"Dir. Vinculación",estado:"Pausado",avance:20,limite:"",director:"Karla Suárez",desc:"Ruta crítica para Servicio Social.",comentario:"Paso a paso del proceso de SS, presentación visual, reunión con equipo designado, identificación de perfiles, vinculación con instituciones de media y superior."},
-  {nombre:"International Youth Foundation",dir:"Dir. Vinculación",estado:"En tiempo",avance:40,limite:"1/6/2026",director:"Karla Suárez",desc:"Programa Transformando Vidas: IA. Certificación en Inteligencia Artificial para Funcionarios Públicos.",comentario:"Recopilar estadísticas de certificaciones. Vincular escuelas de media superior. Cert. IA Sector Público: concretar próximos pasos con IYF. 2ª Edición Cancún (junio): definir espacio, fechas y lista de 50 participantes."},
-  {nombre:"Convenio UQROO",dir:"Dir. Jurídica",estado:"En tiempo",avance:70,limite:"10/4/2026",director:"Juan Basto",desc:"Convenio de colaboración entre la UQROO y la ATD para actividades académicas, científicas, culturales y de innovación tecnológica.",comentario:"Documento elaborado. Con fecha 08 de abril de 2026 será remitido a las partes para revisión y validación."},
-  {nombre:"Acuerdo International Youth Foundation",dir:"Dir. Jurídica",estado:"En tiempo",avance:60,limite:"10/4/2026",director:"Juan Basto",desc:"Acuerdo de colaboración entre el Gobierno de Quintana Roo (ATD) y la IYF para transformación digital, reducción de brecha tecnológica y fortalecimiento de habilidades digitales.",comentario:"Socializado con IYF con visto bueno. Se procederá a remitirlo a SABGOB para observación y validación."},
-  {nombre:"Convenio ID Indígena — Ciberseguridad",dir:"Dir. Jurídica",estado:"En tiempo",avance:70,limite:"10/4/2026",director:"Juan Basto",desc:"Convenio de colaboración entre la ATD y Robo de Identidad MX para ciberseguridad, protección de identidad digital, prevención de fraudes e inclusión digital.",comentario:"Validado por la Dirección Jurídica con observaciones incorporadas. La Dir. de Transformación Digital procederá a socializarlo con Robo de Identidad MX a más tardar el 08/04/2026."},
-  {nombre:"Reglamento Interior ATD",dir:"Dir. Jurídica",estado:"En revisión",avance:50,limite:"10/4/2026",director:"Juan Basto",desc:"Reglamento Interior de la ATD: organización, estructura y funcionamiento interno. Define atribuciones de la Dirección General y sus unidades administrativas.",comentario:"Con fecha 06/04/2026 se remitió circular a los Directores de la ATD para revisión y aportaciones. Fecha límite de observaciones: 08/04/2026. Posterior remisión a SABGOB y SEFIPLAN."},
-  {nombre:"Ley de Gobierno Digital",dir:"Dir. Jurídica",estado:"En tiempo",avance:40,limite:"17/4/2026",director:"Juan Basto",desc:"Ley de Gobierno Digital para el Estado de Quintana Roo y sus Municipios: digitalizar trámites, mejorar eficiencia gubernamental, fortalecer transparencia e interacción ciudadana.",comentario:"Socializada con SABGOB para revisión y visto bueno. Será analizada en mesa de trabajo el 17 de abril de 2026."},
-  {nombre:"Decreto Comisión Intersecretarial de TICS",dir:"Dir. Jurídica",estado:"En tiempo",avance:50,limite:"17/4/2026",director:"Juan Basto",desc:"Decreto que crea la Comisión Intersecretarial de TIC, Gobierno Digital y Datos del Poder Ejecutivo de Quintana Roo para coordinar, evaluar y supervisar proyectos tecnológicos.",comentario:"Socializado con SABGOB para conocimiento, revisión y validación."},
-  {nombre:"Convenio ITSFCP",dir:"Dir. Jurídica",estado:"En tiempo",avance:50,limite:"17/4/2026",director:"Juan Basto",desc:"Convenio de colaboración entre el ITS de Felipe Carrillo Puerto y la ATD para proyectos de tecnología, innovación y transformación digital.",comentario:"Convenio elaborado. Será socializado con el área de vinculación del ITSFCP para validación o emisión de observaciones."},
-  {nombre:"Comité de TICS",dir:"Coord. Digital",estado:"En tiempo",avance:30,limite:"17/4/2026",director:"Agustín Galindo",desc:"Reunión de seguimiento del proyecto de Ley de Transformación Digital.",comentario:"La próxima reunión revisará y analizará el documento propuesto por la ATD, en coordinación con personal directivo de las áreas normativas y de tecnologías de SABGOB."},
-  {nombre:"Zona Gris",dir:"Coord. Digital",estado:"En revisión",avance:100,limite:"",director:"Agustín Galindo",desc:"Reunión con TELCEL-TELMEX para definir parámetros y necesidades para ampliar la cobertura existente.",comentario:"TELCEL informó que el equipo instalado es el presupuestado. Realizará pruebas hasta el 30 de abril para ampliar 5 km más. Se propuso gestión de CFE para energizar la torre 'La Selva'."},
-  {nombre:"Comunicación Zona Gris",dir:"Coord. Digital",estado:"En revisión",avance:100,limite:"7/4/2026",director:"Agustín Galindo",desc:"Ficha informativa (Bullets) para el enlace de comunicación sobre la cobertura de señal de la torre 'El Faisán'.",comentario:"En espera de retroalimentación de la ficha emitida."},
-  {nombre:"Empresa Crowdstrike",dir:"Coord. Digital",estado:"En tiempo",avance:0,limite:"13/4/2026",director:"Agustín Galindo",desc:"El Departamento de Ciberseguridad realizará revisión de la herramienta EDR/EXDR Falcon Crowdstrike.",comentario:"Finalidad: revisar y determinar la pertinencia de la herramienta. La presentación será realizada por el Departamento de Ciberseguridad."},
-];
+// ─── CONFIGURACIÓN ────────────────────────────────────────────────
+const SHEET_ID   = '1ll-PkTlGxbY0sHvQm_xonM6q_zth2M4QhZ8AufgSHbM';
+const SHEET_NAME = 'Abril';
+const AUTO_INTERVAL_MS = 60000; // 60 segundos
+// ─────────────────────────────────────────────────────────────────
 
-const DIRS=[...new Set(P.map(p=>p.dir))];
-const DIR_COLORS={
-  "Dir. Transformación y Agenda Digital":"#F0997B",
-  "Dir. Planeación":"#9FE1CB",
-  "Dir. Simplificación":"#FAC775",
-  "GobDigital":"#AFA9EC",
-  "Dir. Admtva.":"#85B7EB",
-  "Coord. Simplificación":"#EF9F27",
-  "Dir. Vinculación":"#ED93B1",
-  "Dir. Jurídica":"#5DCAA5",
-  "Coord. Digital":"#F5C4B3"
+const DIR_COLORS = {
+  "Transformación y Agenda Digital": "#F0997B",
+  "Dir. Planeación":                 "#9FE1CB",
+  "Dir. Simplificación":             "#FAC775",
+  "GobDigital":                      "#AFA9EC"
 };
-const BAR_COL={"Completado":"#97C459","En tiempo":"#85B7EB","En revisión":"#EF9F27","Con retraso":"#E24B4A","Pausado":"#B4B2A9","Atrasado":"#F09595"};
-const BADGE_CLS={"Completado":"b-comp","En tiempo":"b-tiem","En revisión":"b-revi","Con retraso":"b-atra","Pausado":"b-paus","Atrasado":"b-atra"};
+const BAR_COL   = {"Completado":"#97C459","En tiempo":"#85B7EB","En revisión":"#EF9F27","Atrasado":"#F09595"};
+const BADGE_CLS = {"Completado":"b-comp","En tiempo":"b-tiem","En revisión":"b-revi","Atrasado":"b-atra"};
 
-let expanded={}, activeDir=null, activeFilter=null, activeFilterLabel="";
-let dirChart=null, pieChart=null;
+let P = [], DIRS = [];
+let expanded = {}, activeDir = null, activeFilter = null, activeFilterLabel = "";
+let dirChart = null, pieChart = null;
+let autoTimer = null;
 
-function daysLeft(str){
-  if(!str)return null;
-  const[d,m,y]=str.split('/').map(Number);
-  return Math.ceil((new Date(y,m-1,d)-new Date())/(1000*60*60*24));
+// ─── REPOSITORIO DE COMPLETADOS (localStorage) ───────────────────
+const REPO_KEY = 'atd_completados_v1';
+
+function repoLoad() {
+  try { return JSON.parse(localStorage.getItem(REPO_KEY) || '[]'); } catch { return []; }
 }
-function fechaBadge(str){
-  if(!str)return '';
-  const dl=daysLeft(str);
-  if(dl<0)return `<span class="fecha-urg">VENCIDA: ${str}</span>`;
-  if(dl<=3)return `<span class="fecha-urg">Urgente: ${str} (${dl}d)</span>`;
-  if(dl<=7)return `<span class="fecha-warn">Próxima: ${str} (${dl}d)</span>`;
-  return `<span class="fecha-ok">${str}</span>`;
+function repoSave(list) {
+  localStorage.setItem(REPO_KEY, JSON.stringify(list));
+  document.getElementById('repoCount').textContent = list.length;
+}
+function repoAdd(p) {
+  const list = repoLoad();
+  if (list.find(r => r.nombre === p.nombre && r.dir === p.dir)) return;
+  list.unshift({ ...p, fechaCompletado: new Date().toLocaleDateString('es-MX') });
+  repoSave(list);
+  showToast(`✓ "${p.nombre}" guardado en completados`);
+}
+function repoRemove(nombre, dir) {
+  const list = repoLoad().filter(r => !(r.nombre === nombre && r.dir === dir));
+  repoSave(list);
+}
+function repoHas(nombre, dir) {
+  return repoLoad().some(r => r.nombre === nombre && r.dir === dir);
 }
 
-function renderKpis(){
-  const total=P.length;
-  const comp=P.filter(p=>p.estado==="Completado").length;
-  const avg=Math.round(P.filter(p=>p.avance>0).reduce((a,b)=>a+b.avance,0)/P.filter(p=>p.avance>0).length);
-  const rev=P.filter(p=>p.estado==="En revisión").length;
-  const urg=P.filter(p=>{const dl=daysLeft(p.limite);return dl!==null&&dl<=7;}).length;
-  const paus=P.filter(p=>p.estado==="Pausado"||p.estado==="Con retraso").length;
-  document.getElementById('kpis').innerHTML=`
+// ─── AUTO-ACTUALIZACIÓN ──────────────────────────────────────────
+function toggleAuto() {
+  const on = document.getElementById('autoToggle').checked;
+  document.getElementById('autoLabel').textContent = `Auto-actualización: ${on ? 'ON (60s)' : 'OFF'}`;
+  if (on) {
+    autoTimer = setInterval(() => loadData(true), AUTO_INTERVAL_MS);
+    showToast('Auto-actualización activada cada 60 s');
+  } else {
+    clearInterval(autoTimer);
+    autoTimer = null;
+  }
+}
+window.toggleAuto = toggleAuto;
+
+// ─── TOAST ───────────────────────────────────────────────────────
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── CARGA DESDE SHEETS ──────────────────────────────────────────
+async function loadData(silent = false) {
+  const btn = document.getElementById('reloadBtn');
+  if (!silent) { btn.classList.add('spinning'); btn.disabled = true; }
+
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}&t=${Date.now()}`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+
+    const jsonStr = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/);
+    if (!jsonStr) throw new Error('Respuesta inesperada de Google Sheets');
+    const data = JSON.parse(jsonStr[1]);
+    if (data.status === 'error') throw new Error(data.errors?.[0]?.detailed_message || 'Error de la hoja');
+
+    const rows = data.table.rows;
+    const cols = data.table.cols.map(c => c.label.trim().toLowerCase());
+
+    const idx = {
+      nombre:     findCol(cols, ['nombre','name','proyecto']),
+      dir:        findCol(cols, ['dir','dirección','direccion','area','área']),
+      estado:     findCol(cols, ['estado','status','estatus']),
+      avance:     findCol(cols, ['avance','%','porcentaje','progreso']),
+      limite:     findCol(cols, ['limite','límite','fecha','fecha límite','fecha limite']),
+      director:   findCol(cols, ['director','responsable']),
+      desc:       findCol(cols, ['desc','descripción','descripcion']),
+      comentario: findCol(cols, ['comentario','comentarios','seguimiento','notas'])
+    };
+
+    P = rows
+      .filter(r => r.c && r.c[idx.nombre]?.v)
+      .map(r => {
+        const get = i => (i >= 0 && r.c[i]) ? (r.c[i].v ?? r.c[i].f ?? '') : '';
+        let avance = parseFloat(get(idx.avance));
+        if (isNaN(avance)) avance = 0;
+        if (avance > 0 && avance <= 1) avance = Math.round(avance * 100);
+        else avance = Math.round(avance);
+
+        let limite = get(idx.limite);
+        if (limite instanceof Date) {
+          limite = `${String(limite.getDate()).padStart(2,'0')}/${String(limite.getMonth()+1).padStart(2,'0')}/${limite.getFullYear()}`;
+        } else { limite = String(limite).trim(); }
+
+        return {
+          nombre:     String(get(idx.nombre)).trim(),
+          dir:        String(get(idx.dir)).trim(),
+          estado:     String(get(idx.estado)).trim(),
+          avance,
+          limite,
+          director:   String(get(idx.director)).trim(),
+          desc:       String(get(idx.desc)).trim(),
+          comentario: String(get(idx.comentario)).trim()
+        };
+      })
+      .filter(p => p.nombre);
+
+    if (!P.length) throw new Error(`No se encontraron datos en la hoja "${SHEET_NAME}". Verifica que los encabezados estén en la fila 1.`);
+
+    DIRS = [...new Set(P.map(p => p.dir))];
+    const extra = ['#C49FE1','#81D4CF','#F4A261','#E76F51','#A8DADC'];
+    let ei = 0;
+    DIRS.forEach(d => { if (!DIR_COLORS[d]) DIR_COLORS[d] = extra[ei++ % extra.length]; });
+
+    const now = new Date();
+    const mes = now.toLocaleDateString('es-MX',{month:'long',year:'numeric'});
+    document.getElementById('subTitle').textContent = `${mes.charAt(0).toUpperCase()+mes.slice(1)} · Secretaría Técnica`;
+    document.getElementById('lastUpdate').textContent = `Última actualización: ${now.toLocaleTimeString('es-MX')}`;
+
+    // Inicializar repo count
+    document.getElementById('repoCount').textContent = repoLoad().length;
+
+    // Preservar estado de navegación en silent reload
+    const prevDir = activeDir, prevFilter = activeFilter;
+    expanded = {};
+
+    renderApp();
+
+    if (silent) showToast('Datos actualizados desde Sheets');
+
+  } catch(e) {
+    if (!silent) {
+      document.getElementById('appContent').innerHTML = `
+        <div class="error-box">
+          <strong>No se pudo cargar la hoja de cálculo</strong>
+          ${e.message}<br><br>
+          Verifica que la hoja sea pública y que el nombre sea exactamente: <code>${SHEET_NAME}</code>
+        </div>`;
+    } else {
+      showToast('⚠ Error al actualizar datos');
+    }
+  } finally {
+    if (!silent) { btn.classList.remove('spinning'); btn.disabled = false; }
+  }
+}
+
+function findCol(cols, candidates) {
+  for (const c of candidates) {
+    const i = cols.findIndex(h => h.includes(c));
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+
+// ─── RENDER PRINCIPAL ────────────────────────────────────────────
+function renderApp() {
+  document.getElementById('appContent').innerHTML = `
+    <div class="kpis" id="kpis"></div>
+    <div class="charts-row">
+      <div class="chart-box">
+        <h3>Avance por dirección</h3>
+        <div style="position:relative;height:${Math.max(100,DIRS.length*32)}px;"><canvas id="cDir"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <h3>Estado de proyectos</h3>
+        <div class="legend-row" id="pieLeg"></div>
+        <div style="position:relative;height:90px;"><canvas id="cPie"></canvas></div>
+      </div>
+    </div>
+    <div id="mainView"></div>
+  `;
+  renderKpis();
+  renderCharts();
+  renderDirView();
+}
+
+// ─── KPIs ────────────────────────────────────────────────────────
+function renderKpis() {
+  const total = P.length;
+  const comp  = P.filter(p => p.estado === "Completado").length;
+  const avg   = Math.round(P.reduce((a,b) => a+b.avance, 0) / P.length);
+  const rev   = P.filter(p => p.estado === "En revisión").length;
+  const urg   = P.filter(p => { const dl=daysLeft(p.limite); return dl!==null && dl<=7; }).length;
+  document.getElementById('kpis').innerHTML = `
     <div class="kpi ${activeFilter==='total'?'active':''}" onclick="filterKpi('total','Todos los proyectos',P)">
-      <div class="kpi-label">Total proyectos</div><div class="kpi-val">${total}</div><div class="kpi-sub">registrados</div><div class="kpi-hint">clic para ver todos</div>
+      <div class="kpi-label">Total proyectos</div><div class="kpi-val">${total}</div>
+      <div class="kpi-sub">activos</div><div class="kpi-hint">clic para ver todos</div>
     </div>
     <div class="kpi ${activeFilter==='comp'?'active':''}" onclick="filterKpi('comp','Proyectos completados',P.filter(p=>p.estado==='Completado'))">
-      <div class="kpi-label">Completados</div><div class="kpi-val">${comp}</div><div class="kpi-sub">de ${total}</div><div class="kpi-hint">clic para ver</div>
+      <div class="kpi-label">Completados</div><div class="kpi-val">${comp}</div>
+      <div class="kpi-sub">de ${total}</div><div class="kpi-hint">clic para ver</div>
     </div>
-    <div class="kpi ${activeFilter==='avg'?'active':''}" onclick="filterKpi('avg','Todos los proyectos — avance',P)">
-      <div class="kpi-label">Avance promedio</div><div class="kpi-val">${avg}%</div><div class="kpi-sub">general</div><div class="kpi-hint">clic para ver</div>
+    <div class="kpi ${activeFilter==='avg'?'active':''}" onclick="filterKpi('avg','Avance promedio — todos',P)">
+      <div class="kpi-label">Avance promedio</div><div class="kpi-val">${avg}%</div>
+      <div class="kpi-sub">general</div><div class="kpi-hint">clic para ver todos</div>
     </div>
     <div class="kpi ${activeFilter==='rev'?'active':''}" onclick="filterKpi('rev','Proyectos en revisión',P.filter(p=>p.estado==='En revisión'))">
-      <div class="kpi-label">En revisión</div><div class="kpi-val">${rev}</div><div class="kpi-sub">requieren atención</div><div class="kpi-hint">clic para ver</div>
-    </div>
-    <div class="kpi ${activeFilter==='urg'?'active':''}" onclick="filterKpi('urg','Fechas límite urgentes',P.filter(p=>{const dl=daysLeft(p.limite);return dl!==null&&dl<=7;}))">
-      <div class="kpi-label">Fechas urgentes</div><div class="kpi-val" style="color:${urg>0?'#FAC775':'#fff'}">${urg}</div><div class="kpi-sub">${paus} pausados/retraso</div><div class="kpi-hint">clic para ver</div>
+      <div class="kpi-label">En revisión</div><div class="kpi-val">${rev}</div>
+      <div class="kpi-sub">${urg>0?`⚠ ${urg} con fecha urgente`:'requieren atención'}</div>
+      <div class="kpi-hint">clic para ver</div>
     </div>
   `;
 }
 
-function filterKpi(key,label,list){
-  if(activeFilter===key){clearFilter();return;}
-  activeFilter=key;activeFilterLabel=label;activeDir=null;expanded={};
-  renderKpis();showFiltered(list,label);
+function filterKpi(key, label, list) {
+  if (activeFilter === key) { clearFilter(); return; }
+  activeFilter = key; activeFilterLabel = label; activeDir = null; expanded = {};
+  renderKpis(); showFilteredProjects(list, label);
 }
-window.filterKpi=filterKpi;
+window.filterKpi = filterKpi;
 
-function showFiltered(list,label){
-  const idxs=list.map(p=>P.indexOf(p));
-  document.getElementById('mainView').innerHTML=`
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
-      <button class="back-btn" onclick="clearFilter()">&#8592; Volver</button>
-      <span class="filter-tag">${label} (${list.length})</span>
-    </div>
-    <div class="proj-list">${list.length?list.map((p,i)=>projCard(p,idxs[i])).join(''):'<div class="empty">Sin proyectos en esta categoría.</div>'}</div>
-  `;
-}
+// ─── GRÁFICAS ────────────────────────────────────────────────────
+function renderCharts() {
+  const avgs   = DIRS.map(d => { const ps=P.filter(p=>p.dir===d); return Math.round(ps.reduce((a,b)=>a+b.avance,0)/ps.length); });
+  const short  = DIRS.map(d => d.length>24 ? d.substring(0,24)+'…' : d);
+  const dirHex = DIRS.map(d => DIR_COLORS[d]||'#ccc');
 
-function clearFilter(){activeFilter=null;activeFilterLabel="";activeDir=null;expanded={};renderKpis();renderDirView();}
-window.clearFilter=clearFilter;
-
-function renderCharts(){
-  const avgs=DIRS.map(d=>{
-    const ps=P.filter(p=>p.dir===d&&p.avance>0);
-    return ps.length?Math.round(ps.reduce((a,b)=>a+b.avance,0)/ps.length):0;
-  });
-  const shortDirs=DIRS.map(d=>d.replace('Dir. ','').replace('Coord. ','Coord. '));
-  const dirHex=DIRS.map(d=>DIR_COLORS[d]||'#ccc');
-
-  if(dirChart)dirChart.destroy();
-  dirChart=new Chart(document.getElementById('cDir'),{
+  if (dirChart) dirChart.destroy();
+  dirChart = new Chart(document.getElementById('cDir'), {
     type:'bar',
-    data:{labels:shortDirs,datasets:[{data:avgs,backgroundColor:dirHex,borderRadius:4,borderSkipped:false}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-      onClick:(e,els)=>{if(els.length)openDirByName(DIRS[els[0].index]);},
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+'%'},bodyFont:{family:'Montserrat'},titleFont:{family:'Montserrat'}}},
+    data:{labels:short, datasets:[{data:avgs, backgroundColor:dirHex, borderRadius:4, borderSkipped:false, hoverBackgroundColor:dirHex.map(c=>c+'cc')}]},
+    options:{indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      onClick:(e,els) => { if(els.length) openDirByName(DIRS[els[0].index]); },
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.raw+'%'}, bodyFont:{family:'Montserrat'}, titleFont:{family:'Montserrat'}}},
       scales:{
-        x:{max:100,ticks:{color:'rgba(255,255,255,0.5)',font:{size:10,family:'Montserrat'},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.07)'},border:{display:false}},
-        y:{ticks:{color:'rgba(255,255,255,0.75)',font:{size:9,family:'Montserrat'}},grid:{display:false},border:{display:false}}
+        x:{max:100, ticks:{color:'rgba(255,255,255,0.5)',font:{size:10,family:'Montserrat'},callback:v=>v+'%'}, grid:{color:'rgba(255,255,255,0.07)'}, border:{display:false}},
+        y:{ticks:{color:'rgba(255,255,255,0.75)',font:{size:10,family:'Montserrat'}}, grid:{display:false}, border:{display:false}}
       }
     }
   });
 
-  const ec={};P.forEach(p=>{ec[p.estado]=(ec[p.estado]||0)+1;});
-  const ests=Object.keys(ec),cnts=ests.map(e=>ec[e]),pcols=ests.map(e=>BAR_COL[e]||'#aaa');
+  const ec = {}; P.forEach(p => { ec[p.estado] = (ec[p.estado]||0)+1; });
+  const ests = Object.keys(ec), cnts = ests.map(e=>ec[e]), pcols = ests.map(e=>BAR_COL[e]||'#aaa');
 
-  document.getElementById('pieLeg').innerHTML=ests.map((e,i)=>
+  document.getElementById('pieLeg').innerHTML = ests.map((e,i) =>
     `<span class="leg ${activeFilter==='estado_'+e?'active':''}" onclick="filterByEstado('${e}')">
       <span class="leg-dot" style="background:${pcols[i]}"></span>${e} (${cnts[i]})
     </span>`
   ).join('');
 
-  if(pieChart)pieChart.destroy();
-  pieChart=new Chart(document.getElementById('cPie'),{
+  if (pieChart) pieChart.destroy();
+  pieChart = new Chart(document.getElementById('cPie'), {
     type:'doughnut',
-    data:{labels:ests,datasets:[{data:cnts,backgroundColor:pcols,borderWidth:2,borderColor:'#6B1531'}]},
-    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
-      onClick:(e,els)=>{if(els.length)filterByEstado(ests[els[0].index]);},
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+' proyectos'},bodyFont:{family:'Montserrat'},titleFont:{family:'Montserrat'}}}
+    data:{labels:ests, datasets:[{data:cnts, backgroundColor:pcols, borderWidth:2, borderColor:'#6B1531', hoverBorderWidth:3}]},
+    options:{responsive:true, maintainAspectRatio:false, cutout:'65%',
+      onClick:(e,els) => { if(els.length) filterByEstado(ests[els[0].index]); },
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.raw+' proyectos'}, bodyFont:{family:'Montserrat'}, titleFont:{family:'Montserrat'}}}
     }
   });
 }
 
-function filterByEstado(estado){
-  const key='estado_'+estado;
-  if(activeFilter===key){clearFilter();return;}
-  activeFilter=key;activeFilterLabel='Estado: '+estado;activeDir=null;expanded={};
-  renderKpis();renderCharts();
-  showFiltered(P.filter(p=>p.estado===estado),'Estado: '+estado);
+function filterByEstado(estado) {
+  const key = 'estado_'+estado;
+  if (activeFilter === key) { clearFilter(); return; }
+  activeFilter = key; activeFilterLabel = 'Estado: '+estado; activeDir = null; expanded = {};
+  renderKpis(); renderCharts();
+  showFilteredProjects(P.filter(p=>p.estado===estado), 'Estado: '+estado);
 }
-window.filterByEstado=filterByEstado;
+window.filterByEstado = filterByEstado;
 
-function openDirByName(dir){
-  activeFilter=null;activeDir=dir;expanded={};
-  renderKpis();renderProjView(dir);
-}
-window.openDirByName=openDirByName;
-
-function dirAvg(dir){
-  const ps=P.filter(p=>p.dir===dir&&p.avance>0);
-  return ps.length?Math.round(ps.reduce((a,b)=>a+b.avance,0)/ps.length):0;
-}
-
-function projCard(p,i){
-  const col=BAR_COL[p.estado]||'#ccc';
-  const isOpen=expanded[i];
-  const fechaStr=fechaBadge(p.limite);
-  const pct=p.avance>0?p.avance+'%':'—';
-  return `<div class="proj-card">
-    <div class="proj-bar-top" style="background:${col};width:${p.avance}%;"></div>
-    <div class="proj-header" onclick="toggle(${i})">
-      <span class="proj-name">${p.nombre}</span>
-      <div class="proj-right">
-        ${fechaStr}
-        <span class="badge ${BADGE_CLS[p.estado]||''}">${p.estado}</span>
-        <span class="proj-pct">${pct}</span>
-        <span class="arrow ${isOpen?'open':''}">&#9654;</span>
-      </div>
-    </div>
-    ${isOpen?`<div class="proj-detail">
-      <div class="detail-row"><div class="detail-label">Descripción</div><div class="detail-text">${p.desc}</div></div>
-      <div class="detail-row"><div class="detail-label">Comentarios y seguimiento</div><div class="detail-text">${p.comentario}</div></div>
-      <div class="detail-grid">
-        <div><div class="detail-label">Director responsable</div><div class="detail-text" style="color:#F5C4B3;font-weight:600;">${p.director}</div></div>
-        <div><div class="detail-label">Dirección</div><div class="detail-text" style="color:${DIR_COLORS[p.dir]||'#fff'};">${p.dir}</div></div>
-        ${p.limite?`<div style="grid-column:1/-1"><div class="detail-label">Fecha límite</div><div class="detail-text">${fechaBadge(p.limite)}</div></div>`:''}
-      </div>
-    </div>`:''}
-  </div>`;
-}
-
-function toggle(i){expanded[i]=!expanded[i];renderMain();}
-window.toggle=toggle;
-
-function renderDirView(){
-  document.getElementById('mainView').innerHTML=`
+// ─── VISTAS ──────────────────────────────────────────────────────
+function renderDirView() {
+  document.getElementById('mainView').innerHTML = `
     <div class="section-hd"><hr><span>Proyectos por dirección</span><hr></div>
-    <div class="dir-grid">${DIRS.map(d=>{
-      const ps=P.filter(p=>p.dir===d),avg=dirAvg(d),col=DIR_COLORS[d]||'#ccc';
-      const urg=ps.filter(p=>{const dl=daysLeft(p.limite);return dl!==null&&dl<=7;}).length;
-      return `<div class="dir-card ${activeDir===d?'active':''}" onclick="openDirByName('${d}')">
+    <div class="dir-grid">${DIRS.map(d => {
+      const ps = P.filter(p=>p.dir===d), avg=dirAvg(d), col=DIR_COLORS[d]||'#ccc';
+      const urgCount = ps.filter(p=>{ const dl=daysLeft(p.limite); return dl!==null&&dl<=7; }).length;
+      return `<div class="dir-card ${activeDir===d?'active':''}" onclick="openDirByName('${esc(d)}')">
         <div class="dir-name">${d}</div>
         <div class="dir-meta">
-          <span class="dir-count">${ps.length} proyecto${ps.length>1?'s':''}${urg>0?` · <span style="color:#FAC775;">${urg} urgente${urg>1?'s':''}</span>`:''}</span>
+          <span class="dir-count">${ps.length} proyecto${ps.length>1?'s':''}${urgCount>0?` · <span style="color:#FAC775;">${urgCount} urgente${urgCount>1?'s':''}</span>`:''}</span>
           <span class="dir-avg">${avg}%</span>
         </div>
         <div class="prog-bg"><div class="prog-fill" style="width:${avg}%;background:${col};"></div></div>
@@ -318,38 +481,186 @@ function renderDirView(){
   `;
 }
 
-function renderProjView(dir){
-  const ps=P.filter(p=>p.dir===dir);
-  const idxs=ps.map(p=>P.indexOf(p));
-  const col=DIR_COLORS[dir]||'#fff';
-  document.getElementById('mainView').innerHTML=`
+function renderProjView(dir) {
+  const ps   = P.filter(p=>p.dir===dir);
+  const idxs = ps.map(p=>P.indexOf(p));
+  const col  = DIR_COLORS[dir]||'#fff';
+  document.getElementById('mainView').innerHTML = `
     <button class="back-btn" onclick="goBack()">&#8592; Volver a direcciones</button>
     <div class="section-hd"><hr><span style="color:${col};">${dir}</span><hr></div>
     <div class="proj-list">${ps.map((p,j)=>projCard(p,idxs[j])).join('')}</div>
   `;
 }
 
-function goBack(){activeDir=null;activeFilter=null;expanded={};renderKpis();renderDirView();}
-window.goBack=goBack;
+function showFilteredProjects(list, label) {
+  const idxs = list.map(p=>P.indexOf(p));
+  document.getElementById('mainView').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <button class="back-btn" onclick="clearFilter()">&#8592; Volver</button>
+      <div class="filter-tag">${label}</div>
+    </div>
+    <div class="proj-list">${list.length ? list.map((p,i)=>projCard(p,idxs[i])).join('') : '<div class="empty">Sin proyectos en esta categoría.</div>'}</div>
+  `;
+}
 
-function renderMain(){
-  if(activeFilter){
+// ─── REPOSITORIO VISTA ───────────────────────────────────────────
+function showRepo() {
+  activeFilter = 'repo'; activeFilterLabel = 'Repositorio de completados'; activeDir = null; expanded = {};
+  renderKpis();
+  const list = repoLoad();
+  document.getElementById('mainView').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <button class="back-btn" onclick="clearFilter()">&#8592; Volver</button>
+      <div class="filter-tag">Repositorio de completados</div>
+    </div>
+    <div class="repo-panel">
+      <div class="repo-header">
+        <div class="repo-title">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Proyectos completados
+          <span class="repo-count">${list.length}</span>
+        </div>
+        ${list.length ? `<button class="repo-clear" onclick="clearRepo()">Limpiar todo</button>` : ''}
+      </div>
+      ${list.length === 0
+        ? '<div class="empty">Aún no hay proyectos marcados como completados.<br>Usa el ✓ en cada proyecto para agregarlos aquí.</div>'
+        : list.map(r => `
+          <div class="repo-item">
+            <div>
+              <div class="repo-item-name">${r.nombre}</div>
+              <div class="repo-item-dir">${r.dir}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <span class="repo-item-meta">Completado: ${r.fechaCompletado}</span>
+              <button class="repo-undo" onclick="undoComplete('${esc(r.nombre)}','${esc(r.dir)}')">Deshacer</button>
+            </div>
+          </div>`
+        ).join('')
+      }
+    </div>
+  `;
+}
+window.showRepo = showRepo;
+
+function undoComplete(nombre, dir) {
+  repoRemove(nombre, dir);
+  showToast('Proyecto removido del repositorio');
+  showRepo();
+}
+window.undoComplete = undoComplete;
+
+function clearRepo() {
+  if (!confirm('¿Limpiar todo el repositorio de completados?')) return;
+  localStorage.removeItem(REPO_KEY);
+  document.getElementById('repoCount').textContent = '0';
+  showToast('Repositorio limpiado');
+  showRepo();
+}
+window.clearRepo = clearRepo;
+
+// ─── PROJ CARD ───────────────────────────────────────────────────
+function projCard(p, i) {
+  const col     = BAR_COL[p.estado]||'#ccc';
+  const isOpen  = expanded[i];
+  const fecha   = fechaBadge(p.limite);
+  const inRepo  = repoHas(p.nombre, p.dir);
+  return `<div class="proj-card ${inRepo?'completed-local':''}">
+    <div class="proj-bar-top" style="background:${col};width:${p.avance}%;"></div>
+    <div class="proj-header" onclick="toggle(${i})">
+      <label class="check-wrap" onclick="event.stopPropagation()" title="Marcar como completado">
+        <input type="checkbox" ${inRepo?'checked':''} onchange="onCheck(this,${i})">
+        <div class="check-box"></div>
+      </label>
+      <span class="proj-name">${p.nombre}</span>
+      <div class="proj-right">
+        ${fecha}
+        <span class="badge ${BADGE_CLS[p.estado]||''}">${p.estado}</span>
+        <span class="proj-pct">${p.avance}%</span>
+        <span class="arrow ${isOpen?'open':''}">&#9654;</span>
+      </div>
+    </div>
+    ${isOpen ? `<div class="proj-detail">
+      <div class="detail-row"><div class="detail-label">Descripción</div><div class="detail-text">${p.desc||'—'}</div></div>
+      <div class="detail-row"><div class="detail-label">Comentarios y seguimiento</div><div class="detail-text">${p.comentario||'—'}</div></div>
+      <div class="detail-grid">
+        <div><div class="detail-label">Director responsable</div><div class="detail-text" style="color:#F5C4B3;font-weight:600;">${p.director||'—'}</div></div>
+        <div><div class="detail-label">Dirección</div><div class="detail-text" style="color:${DIR_COLORS[p.dir]||'#fff'};">${p.dir}</div></div>
+        ${p.limite?`<div style="grid-column:1/-1;"><div class="detail-label">Fecha límite</div><div class="detail-text">${fechaBadge(p.limite)}</div></div>`:''}
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+
+function onCheck(el, i) {
+  const p = P[i];
+  if (el.checked) {
+    repoAdd(p);
+  } else {
+    repoRemove(p.nombre, p.dir);
+    showToast(`Proyecto removido del repositorio`);
+  }
+  // Actualizar solo la card visualmente
+  const card = el.closest('.proj-card');
+  if (el.checked) card.classList.add('completed-local');
+  else card.classList.remove('completed-local');
+  document.getElementById('repoCount').textContent = repoLoad().length;
+}
+window.onCheck = onCheck;
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+function daysLeft(str) {
+  if (!str) return null;
+  const parts = str.split('/');
+  if (parts.length !== 3) return null;
+  const [d,m,y] = parts.map(Number);
+  if (isNaN(d)||isNaN(m)||isNaN(y)) return null;
+  return Math.ceil((new Date(y,m-1,d) - new Date()) / (1000*60*60*24));
+}
+
+function fechaBadge(str) {
+  if (!str) return '';
+  const dl = daysLeft(str);
+  if (dl === null) return `<span class="fecha-ok">${str}</span>`;
+  if (dl < 0)  return `<span class="fecha-urg">VENCIDA: ${str}</span>`;
+  if (dl <= 3) return `<span class="fecha-urg">Urgente: ${str} (${dl}d)</span>`;
+  if (dl <= 7) return `<span class="fecha-warn">Próxima: ${str} (${dl}d)</span>`;
+  return `<span class="fecha-ok">${str}</span>`;
+}
+
+function dirAvg(dir) { const ps=P.filter(p=>p.dir===dir); return Math.round(ps.reduce((a,b)=>a+b.avance,0)/ps.length); }
+function esc(s) { return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+function toggle(i) { expanded[i]=!expanded[i]; renderMain(); }
+window.toggle = toggle;
+
+function openDirByName(dir) { activeFilter=null; activeDir=dir; expanded={}; renderKpis(); renderProjView(dir); }
+window.openDirByName = openDirByName;
+
+function clearFilter() { activeFilter=null; activeFilterLabel=""; activeDir=null; expanded={}; renderKpis(); renderDirView(); }
+window.clearFilter = clearFilter;
+
+function goBack() { activeDir=null; activeFilter=null; expanded={}; renderKpis(); renderDirView(); }
+window.goBack = goBack;
+
+function renderMain() {
+  if (activeFilter === 'repo') { showRepo(); return; }
+  if (activeFilter) {
     let list;
-    if(activeFilter==='total'||activeFilter==='avg')list=P;
-    else if(activeFilter==='comp')list=P.filter(p=>p.estado==="Completado");
-    else if(activeFilter==='rev')list=P.filter(p=>p.estado==="En revisión");
-    else if(activeFilter==='urg')list=P.filter(p=>{const dl=daysLeft(p.limite);return dl!==null&&dl<=7;});
-    else if(activeFilter.startsWith('estado_'))list=P.filter(p=>p.estado===activeFilter.replace('estado_',''));
+    if (activeFilter==='total'||activeFilter==='avg') list=P;
+    else if (activeFilter==='comp') list=P.filter(p=>p.estado==="Completado");
+    else if (activeFilter==='rev')  list=P.filter(p=>p.estado==="En revisión");
+    else if (activeFilter.startsWith('estado_')) list=P.filter(p=>p.estado===activeFilter.replace('estado_',''));
     else list=P;
-    showFiltered(list,activeFilterLabel);
-  } else if(activeDir){
+    showFilteredProjects(list, activeFilterLabel);
+  } else if (activeDir) {
     renderProjView(activeDir);
   } else {
     renderDirView();
   }
 }
 
-renderKpis();
-renderCharts();
-renderDirView();
+// ─── INICIO ──────────────────────────────────────────────────────
+loadData();
 </script>
+</body>
+</html>
